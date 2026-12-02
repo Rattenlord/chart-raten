@@ -1,6 +1,9 @@
 package io.github.rattenlord.chartraten;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -38,6 +41,19 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return lader.shouldInterceptRequest(request.getUrl());
+            }
+
+            // Fremde Links (GitHub, Google, mailto) im Browser bzw. Mailprogramm oeffnen, nicht in der Spielansicht
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri ziel = request.getUrl();
+                if ("appassets.androidplatform.net".equals(ziel.getHost())) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, ziel));
+                } catch (ActivityNotFoundException e) {
+                    // kein passendes Programm: Link bleibt ohne Wirkung
+                }
+                return true;
             }
         });
         setContentView(web);
