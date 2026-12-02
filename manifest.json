@@ -1,6 +1,6 @@
 {
-  "name": "Chart-Raten",
-  "short_name": "Chart-Raten",
+  "name": "Chart Guesser Quiz",
+  "short_name": "Chart Guesser",
   "description": "Welche Aktie, welcher Rohstoff, welcher Index steckt hinter dem Chart?",
   "start_url": "./",
   "display": "standalone",

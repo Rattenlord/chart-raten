@@ -1,6 +1,6 @@
-# Play-Store-Eintrag Chart-Raten
+# Play-Store-Eintrag Chart Guesser Quiz
 
-App-Name: Chart-Raten
+App-Name: Chart Guesser Quiz
 Paket: io.github.rattenlord.chartraten
 Kategorie: Spiele > Quiz
 Inhaltsfreigabe: alle Altersstufen (keine Gewalt, keine Kaeufe, keine Werbung)

@@ -304,6 +304,46 @@ def takt(abstand=0.12):
         time.sleep(warte)
 
 
+def bereinige(symbol, punkte):
+    """Kappt unplausible Dochte (Datenfehler) auf Eroeffnung/Schluss. Liefert die Zahl bereinigter Kerzen.
+    Normal: Tief < 0,6 * min(O,C) oder Hoch > 1,6 * max(O,C); Krypto grosszuegiger (0,2 / 5,0)."""
+    krypto = symbol.endswith("-USD")
+    unten, oben = (0.2, 5.0) if krypto else (0.6, 1.6)
+    anzahl = 0
+    for k in punkte:
+        lo, hi = min(k[1], k[4]), max(k[1], k[4])
+        if lo <= 0:
+            continue
+        geaendert = False
+        if k[3] < unten * lo:
+            k[3] = lo; geaendert = True
+        if k[2] > oben * hi:
+            k[2] = hi; geaendert = True
+        anzahl += geaendert
+    return anzahl
+
+
+def vorhandene_bereinigen():
+    """Einmal-Schritt: bereinigt die vorhandenen data/*.js ohne neues Herunterladen."""
+    gesamt = 0
+    for datei in sorted(os.listdir(DATA)):
+        if not datei.endswith(".js") or datei == "index.js":
+            continue
+        pfad = os.path.join(DATA, datei)
+        text = open(pfad, encoding="utf-8").read()
+        kopf, rest = text.split("]=", 1)
+        daten = json.loads(rest.rstrip().rstrip(";"))
+        n = sum(bereinige(w["symbol"], w["punkte"]) for w in daten["werte"])
+        if n:
+            with open(pfad, "w", encoding="utf-8", newline="\n") as f:
+                f.write(kopf + "]=")
+                json.dump(daten, f, ensure_ascii=False, separators=(",", ":"))
+                f.write(";\n")
+        print(f"{datei}: {n} Kerzen bereinigt")
+        gesamt += n
+    print(f"Gesamt: {gesamt} Kerzen bereinigt")
+
+
 def holen(symbol, stellen=4):
     """Liefert (punkte, yahoo_name) oder (None, grund)."""
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=10y&interval=1wk"
@@ -321,6 +361,7 @@ def holen(symbol, stellen=4):
                 if None in (o, h, l, c):
                     continue
                 punkte.append([t // 86400] + [float(f"{x:.{stellen}g}") for x in (o, h, l, c)])
+            bereinige(symbol, punkte)
             meta = ergebnis.get("meta", {})
             name = meta.get("longName") or meta.get("shortName") or ""
             if len(punkte) < MIN_WOCHEN:
@@ -491,4 +532,7 @@ def schreiben(werte):
 
 
 if __name__ == "__main__":
+    if "--bereinigen" in sys.argv:
+        vorhandene_bereinigen()
+        sys.exit(0)
     sys.exit(main())

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chart-Raten</title>
+<title>Chart Guesser Quiz</title>
 <meta name="theme-color" content="#0f1419">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -41,12 +41,20 @@
   table { width:100%; border-collapse:collapse; font-size:15px; }
   td { padding:6px 4px; border-bottom:1px solid var(--rand); }
   .versteckt { display:none; }
-  @media (max-width:600px) { .wahl { grid-template-columns:1fr; } canvas { height:260px; } }
+  .kerzenwahl { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; }
+  .kerzenwahl button { padding:6px 4px 8px; border:2px solid var(--rand); border-radius:10px; background:#222b35; color:var(--leise); cursor:pointer; font-size:14px; touch-action:manipulation; }
+  .kerzenwahl button canvas { height:170px; }
+  .kerzenwahl .proz { font-size:12px; margin-top:2px; }
+  .kerzenwahl button:hover:not(:disabled) { border-color:var(--akzent); }
+  .kerzenwahl button.richtig { border-color:var(--gruen); background:rgba(46,204,113,.18); }
+  .kerzenwahl button.falsch { border-color:var(--rot); background:rgba(231,76,60,.18); }
+  .kerzenkopf { margin:10px 0 4px; font-size:17px; }
+  @media (max-width:600px) { .wahl { grid-template-columns:1fr; } canvas { height:260px; } .kerzenwahl button canvas { height:150px; } .kerzenwahl { gap:6px; } main { padding:12px; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>📈 Chart-Raten</h1>
+  <h1>📈 Chart Guesser Quiz</h1>
   <div class="leise">Welcher Wert steckt hinter dem Chart? <span id="stand"></span></div>
 
   <section id="start">
@@ -55,13 +63,20 @@
       <div class="reihe" id="kategorien"></div>
     </div>
     <div class="karte">
+      <h3>Spielart</h3>
+      <div class="reihe" data-gruppe="spielart">
+        <button class="chip an" data-wert="name">Welcher Wert?</button>
+        <button class="chip" data-wert="kerze">Nächste Kerze</button>
+      </div>
+    </div>
+    <div class="karte nurName">
       <h3>Antwortart</h3>
       <div class="reihe" data-gruppe="modus">
         <button class="chip an" data-wert="vier">4 zur Auswahl</button>
         <button class="chip" data-wert="frei">Frei eintippen</button>
       </div>
     </div>
-    <div class="karte">
+    <div class="karte nurName">
       <h3>Zeitraum im Chart</h3>
       <div class="reihe" data-gruppe="zeitraum">
         <button class="chip" data-wert="52">1 Jahr</button>
@@ -71,7 +86,7 @@
         <button class="chip" data-wert="zufall">Zufälliger Ausschnitt</button>
       </div>
     </div>
-    <div class="karte">
+    <div class="karte nurName">
       <h3>Chartart</h3>
       <div class="reihe" data-gruppe="art">
         <button class="chip an" data-wert="linie">Linie</button>
@@ -102,13 +117,15 @@
         <div class="punkte" id="punkte">0 Punkte</div>
         <div class="leise" id="serie"></div>
       </div>
+      <div class="kerzenkopf versteckt" id="kerzenkopf"></div>
       <canvas id="chart"></canvas>
-      <div class="hilfen">
+      <div class="hilfen" id="hilfen">
         <button id="hilfeJahre">Tipp: Jahre zeigen (-1)</button>
         <button id="hilfeKategorie">Tipp: Kategorie zeigen (-1)</button>
         <button id="hilfePreis">Tipp: Kurse zeigen (-2)</button>
       </div>
       <div id="antwortVier" class="wahl"></div>
+      <div id="kerzenwahl" class="kerzenwahl versteckt"></div>
       <div id="antwortFrei" class="versteckt" style="margin-top:14px">
         <input type="text" id="eingabe" placeholder="Name oder Kürzel, Enter zum Raten" autocomplete="off">
         <div class="vorschlaege" id="vorschlaege"></div>
@@ -183,11 +200,19 @@ document.querySelectorAll("[data-gruppe]").forEach(g => {
   g.querySelectorAll(".chip").forEach(b => { b.onclick = () => { setze(b); rekordZeigen(); }; if (b.classList.contains("an")) setze(b); });
 });
 
+function spielartAnzeigen() {
+  document.querySelectorAll(".nurName").forEach(e => e.classList.toggle("versteckt", wahl.spielart === "kerze"));
+  document.querySelector("h1 + .leise").firstChild.textContent = wahl.spielart === "kerze" ? "Welche Wochenkerze kommt als nächstes? " : "Welcher Wert steckt hinter dem Chart? ";
+}
+document.querySelectorAll('[data-gruppe="spielart"] .chip').forEach(b => b.addEventListener("click", () => { spielartAnzeigen(); }));
 // Bestenliste im Browser: ein Rekord je Kombination aus Kategorien, Antwortart, Zeitraum und Runden
-const rekorde = () => { try { return JSON.parse(localStorage.getItem("chartRatenRekorde")) || {}; } catch { return {}; } };
+// Spielart "Nächste Kerze" hat einen eigenen Speicherschlüssel, die bisherigen Rekorde bleiben unberührt.
+const rekordName = () => wahl.spielart === "kerze" ? "chartRatenRekordeKerze" : "chartRatenRekorde";
+const rekorde = () => { try { return JSON.parse(localStorage.getItem(rekordName())) || {}; } catch { return {}; } };
 const zeitraumText = { 52: "1 J", 156: "3 J", 260: "5 J", 520: "10 J", zufall: "Zufall" };
 function rekordSchluessel() {
   const k = katAn.size === kats.length ? "Alle" : kats.filter(x => katAn.has(x)).join(", ");
+  if (wahl.spielart === "kerze") return [k, "Nächste Kerze", wahl.runden === "9999" ? "endlos" : wahl.runden + " Runden"].join(" | ");
   return [k, wahl.modus === "vier" ? "4er-Auswahl" : "frei", zeitraumText[wahl.zeitraum], wahl.runden === "9999" ? "endlos" : wahl.runden + " Runden"].join(" | ");
 }
 function rekordZeigen() {
@@ -203,6 +228,7 @@ let S;
 const mischen = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 $("los").onclick = async () => {
+  const kerzeSpiel = wahl.spielart === "kerze";
   const slugs = IDX.kategorien.filter(k => katAn.has(k.name)).map(k => k.slug);
   $("los").disabled = true;
   try {
@@ -217,8 +243,11 @@ $("los").onclick = async () => {
   katZeichnen();
   const eindeutig = new Map();
   slugs.forEach(sl => window.CHART_TEILE[sl].werte.forEach(w => eindeutig.set(w.symbol, w)));
-  const topf = [...eindeutig.values()];
+  let topf = [...eindeutig.values()];
+  if (kerzeSpiel) topf = topf.filter(w => w.punkte.length >= 42);
+  if (!topf.length) { $("anzahl").textContent = "Keine Werte mit genug Kerzen im Topf."; $("los").disabled = false; return; }
   const runden = Math.min(+wahl.runden, wahl.runden === "9999" ? 9999 : topf.length);
+  $("hilfen").classList.toggle("versteckt", kerzeSpiel);
   S = { topf, reihe: mischen(topf), runden, nr: 0, punkte: 0, serie: 0, log: [] };
   $("start").classList.add("versteckt"); $("ende").classList.add("versteckt"); $("spiel").classList.remove("versteckt");
   naechste();
@@ -239,6 +268,8 @@ function naechste() {
   if (S.nr % S.topf.length === 0 && S.nr > 0) S.reihe = mischen(S.topf);
   const wert = S.reihe[S.nr % S.topf.length];
   S.nr++;
+  if (wahl.spielart === "kerze") return naechsteKerze(wert);
+  $("kerzenkopf").classList.add("versteckt"); $("kerzenwahl").classList.add("versteckt");
   S.akt = { wert, punkte: ausschnitt(wert.punkte), jahre: false, kat: false, preis: false, abzug: 0, fertig: false };
   $("runde").textContent = S.runden > 999 ? S.nr : `${S.nr} / ${S.runden}`;
   $("ergebnis").innerHTML = ""; $("weiter").classList.add("versteckt");
@@ -302,6 +333,7 @@ $("eingabe").onkeydown = ev => {
     vorschlagIndex = (vorschlagIndex + (ev.key === "ArrowDown" ? 1 : -1) + liste.length) % liste.length;
     liste.forEach((d, i) => d.classList.toggle("aktiv", i === vorschlagIndex));
   } else if (ev.key === "Enter") {
+    ev.preventDefault(); // sonst loest das Enter den danach fokussierten "Weiter"-Knopf gleich mit aus
     if (S.akt.fertig) return $("weiter").click();
     if (vorschlagIndex >= 0) $("eingabe").value = liste[vorschlagIndex].textContent;
     raten();
@@ -342,15 +374,17 @@ function ende() {
   const schluessel = rekordSchluessel(), alt = rekorde()[schluessel];
   if (S.log.length && (!alt || S.punkte > alt.punkte)) {
     const alle = rekorde(); alle[schluessel] = { punkte: S.punkte, richtig: r, von: S.log.length, datum: new Date().toLocaleDateString("de-DE") };
-    localStorage.setItem("chartRatenRekorde", JSON.stringify(alle));
+    localStorage.setItem(rekordName(), JSON.stringify(alle));
     $("endText").textContent += alt ? ` 🏆 Neuer Rekord! (vorher ${alt.punkte})` : " 🏆 Erster Rekord für diese Einstellung!";
   } else if (alt) $("endText").textContent += ` (Rekord: ${alt.punkte})`;
   $("endTabelle").innerHTML = S.log.map((l, i) => `<tr><td>${i + 1}</td><td>${l.name}</td><td>${l.richtig ? "✅ +" + l.gewinn : "❌"}</td></tr>`).join("");
 }
 document.addEventListener("keydown", ev => {
-  if (wahl.modus !== "vier" || !S || $("spiel").classList.contains("versteckt")) return;
+  if (!S || $("spiel").classList.contains("versteckt")) return;
+  const kerze = wahl.spielart === "kerze";
+  if (!kerze && wahl.modus !== "vier") return;
   if (S.akt.fertig && ev.key === "Enter") return;
-  const i = "1234".indexOf(ev.key); if (i >= 0 && !S.akt.fertig) $("antwortVier").children[i]?.click();
+  const i = "1234".indexOf(ev.key); if (i >= 0 && !S.akt.fertig) (kerze ? $("kerzenwahl") : $("antwortVier")).children[i]?.click();
 });
 
 const datum = t => new Date(t * 86400000).toLocaleDateString("de-DE", { month: "short", year: "numeric" });
@@ -368,16 +402,24 @@ function kerzen(p) {
 }
 
 function zeichnen() {
+  if (wahl.spielart === "kerze") return zeichneKerze();
   const c = $("chart"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   c.width = r.width * dpr; c.height = r.height * dpr;
   const g = c.getContext("2d"); g.scale(dpr, dpr);
   const a = S.akt, istKerze = wahl.art === "kerzen", p = istKerze ? kerzen(a.punkte) : a.punkte, B = r.width, H = r.height;
   const links = a.preis ? 64 : 12, rechts = 12, oben = 28, unten = a.jahre ? 28 : 12;
   const ys = istKerze ? p.flatMap(x => [x[2], x[3]]) : p.map(x => x[4]);
-  const min = Math.min(...ys), max = Math.max(...ys), spanne = max - min || 1;
+  let min = Math.min(...ys), max = Math.max(...ys);
+  if (istKerze && p.length >= 30) {
+    // Ausreisser-Dochte: Band 1. bis 99. Perzentil plus 15 % Rand, alles darueber wird am Rand abgeschnitten
+    const tief = p.map(x => x[3]).sort((u, v) => u - v), hoch = p.map(x => x[2]).sort((u, v) => u - v);
+    const lo = tief[Math.floor(tief.length * 0.01)], hi = hoch[Math.min(hoch.length - 1, Math.floor(hoch.length * 0.99))], rand = (hi - lo) * 0.15;
+    min = Math.max(min, lo - rand); max = Math.min(max, hi + rand);
+  }
+  const spanne = max - min || 1;
   const schritt = (B - links - rechts) / (istKerze ? p.length : p.length - 1);
   const X = i => links + (istKerze ? (i + 0.5) * schritt : i * schritt);
-  const Y = v => oben + (1 - (v - min) / spanne) * (H - oben - unten);
+  const Y = v => oben + (1 - (Math.min(max, Math.max(min, v)) - min) / spanne) * (H - oben - unten);
   g.clearRect(0, 0, B, H);
   g.font = "12px system-ui"; g.fillStyle = "#8b96a3"; g.strokeStyle = "#2a333d"; g.lineWidth = 1;
   for (let k = 0; k <= 4; k++) {
@@ -415,6 +457,134 @@ function zeichnen() {
   g.lineTo(X(p.length - 1), H - unten); g.lineTo(X(0), H - unten); g.closePath(); g.fillStyle = verlauf; g.fill();
   g.beginPath(); p.forEach((x, i) => i ? g.lineTo(X(i), Y(x[4])) : g.moveTo(X(i), Y(x[4])));
   g.strokeStyle = steigt ? "#2ecc71" : "#e74c3c"; g.lineWidth = 2; g.stroke();
+}
+// ===== Spielart "Nächste Kerze" =====
+// Punkt = [Tag, Eroeffnung, Hoch, Tief, Schluss]
+function faelschungen(p, cut, echt) {
+  const letzte = p.slice(Math.max(0, cut - 12), cut);
+  const mittel = f => letzte.reduce((s, x) => s + f(x), 0) / letzte.length;
+  const R = Math.max(mittel(x => x[2] - x[3]), echt[2] - echt[3], 1e-9) , K = Math.max(mittel(x => Math.abs(x[4] - x[1])), R * 0.1);
+  const R0 = mittel(x => x[2] - x[3]) || R;
+  const o = echt[1], zufall = (a, b) => a + Math.random() * (b - a);
+  const norm = k => [(k[4] - k[1]) / R0, (k[2] - k[1]) / R0, (k[3] - k[1]) / R0];
+  const abst = (a, b) => { const x = norm(a), y = norm(b); return Math.max(Math.abs(x[0] - y[0]), Math.abs(x[1] - y[1]), Math.abs(x[2] - y[2])); };
+  const echtRichtung = echt[4] >= echt[1] ? 1 : -1;
+  const neu = r => {
+    const richtung = r || (Math.random() < 0.5 ? 1 : -1);
+    const koerper = Math.min(K * Math.exp(zufall(-1.1, 1.1)), R0 * 2.5) + R0 * 0.03;
+    const c = o + richtung * koerper;
+    const oben = R0 * zufall(0.03, 0.6) * (Math.random() < 0.3 ? 2 : 1), unten = R0 * zufall(0.03, 0.6) * (Math.random() < 0.3 ? 2 : 1);
+    return [echt[0], o, Math.max(o, c) + oben, Math.min(o, c) - unten, c];
+  };
+  const fertig = [];
+  for (let schwelle = 0.4; fertig.length < 3 && schwelle >= 0; schwelle -= 0.1) {
+    for (let v = 0; v < 400 && fertig.length < 3; v++) {
+      const k = neu(fertig.length === 0 ? -echtRichtung : 0);
+      if ([echt, ...fertig].every(x => abst(k, x) >= schwelle)) fertig.push(k);
+    }
+  }
+  while (fertig.length < 3) fertig.push(neu());
+  return fertig;
+}
+
+function naechsteKerze(wert) {
+  const p = wert.punkte;
+  const cut = 40 + (Math.random() * (p.length - 40) | 0);        // mindestens 40 davor, mindestens 1 danach
+  const n = Math.min(cut, 40 + (Math.random() * 21 | 0));          // 40 bis 60 sichtbare Kerzen
+  const echt = p[cut];
+  const optionen = mischen([{ k: echt, echt: true }, ...faelschungen(p, cut, echt).map(k => ({ k, echt: false }))]);
+  S.akt = { wert, punkte: p, cut, n, echt, optionen, fertig: false, abzug: 0 };
+  $("runde").textContent = S.runden > 999 ? S.nr : `${S.nr} / ${S.runden}`;
+  $("ergebnis").innerHTML = ""; $("weiter").classList.add("versteckt");
+  $("antwortVier").classList.add("versteckt"); $("antwortFrei").classList.add("versteckt");
+  const kopf = $("kerzenkopf"); kopf.classList.remove("versteckt");
+  kopf.innerHTML = `<b>${wert.name}</b> <span class="leise">Wochenkerze: Welche Kerze kommt als nächstes?</span>`;
+  const box = $("kerzenwahl"); box.classList.remove("versteckt"); box.innerHTML = "";
+  optionen.forEach((o, i) => {
+    const b = document.createElement("button"); b.type = "button";
+    b.innerHTML = `<canvas></canvas><div>${i + 1}</div><div class="proz">&nbsp;</div>`;
+    b.onclick = () => aufloesenKerze(o.echt, b);
+    b.dataset.richtig = o.echt ? "1" : "";
+    box.appendChild(b);
+  });
+  zeichneKerze();
+}
+
+function aufloesenKerze(richtig, knopf) {
+  const a = S.akt; if (a.fertig) return; a.fertig = true;
+  const gewinn = richtig ? Math.max(1, 3 - a.abzug + Math.min(S.serie, 3)) : 0;
+  S.punkte += gewinn; S.serie = richtig ? S.serie + 1 : 0;
+  S.log.push({ name: a.wert.name, richtig, gewinn });
+  $("kerzenwahl").querySelectorAll("button").forEach(b => {
+    b.disabled = true; if (b.dataset.richtig) b.classList.add("richtig"); else if (b === knopf) b.classList.add("falsch");
+  });
+  $("kerzenwahl").querySelectorAll("button").forEach((b, i) => {
+    const k = a.optionen[i].k, v = (k[4] / k[1] - 1) * 100;
+    b.querySelector(".proz").textContent = `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1).replace(".", ",")} %`;
+  });
+  const e = a.echt, w = (e[4] / e[1] - 1) * 100;
+  $("ergebnis").innerHTML = `<b class="${richtig ? "richtig" : "falsch"}">${richtig ? `Richtig! +${gewinn}` : "Leider falsch."}</b> `
+    + `Die echte Wochenkerze (${datum(e[0])}) war ${e[4] >= e[1] ? "grün" : "rot"}: ${w >= 0 ? "+" : ""}${w.toFixed(1).replace(".", ",")} %.<br>`
+    + `<span class="leise">Im Chart folgen die nächsten Wochen.</span>`;
+  $("punkte").textContent = `${S.punkte} Punkte`;
+  $("serie").textContent = S.serie > 1 ? `🔥 ${S.serie} in Folge` : "";
+  zeichneKerze();
+  $("weiter").classList.remove("versteckt"); $("weiter").focus();
+}
+
+function kerzeMalen(g, x, breite, Y, k, farbeFest) {
+  const farbe = farbeFest || (k[4] >= k[1] ? "#2ecc71" : "#e74c3c");
+  g.strokeStyle = g.fillStyle = farbe; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(x, Y(k[2])); g.lineTo(x, Y(k[3])); g.stroke();
+  const y1 = Y(Math.max(k[1], k[4])), y2 = Y(Math.min(k[1], k[4]));
+  g.fillRect(x - breite / 2, y1, breite, Math.max(1, y2 - y1));
+}
+
+function zeichneKerze() {
+  const a = S.akt, c = $("chart"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr);
+  const B = r.width, H = r.height, oben = 12, unten = 12, links = 12, rechts = 12;
+  const sicht = a.punkte.slice(a.cut - a.n, a.cut);
+  const extra = a.fertig ? a.punkte.slice(a.cut, a.cut + 1 + 8) : [];
+  const alle = [...sicht, ...extra];
+  const R = sicht.slice(-12).reduce((s, x) => s + x[2] - x[3], 0) / Math.min(12, sicht.length) || 1;
+  let min = Math.min(...alle.map(x => x[3])), max = Math.max(...alle.map(x => x[2]));
+  const pad = a.fertig ? (max - min) * 0.05 : Math.max((max - min) * 0.1, R);
+  min -= pad; max += pad;
+  const spanne = max - min || 1;
+  const plaetze = a.n + (a.fertig ? extra.length : 3);
+  const schritt = (B - links - rechts) / plaetze;
+  const X = i => links + (i + 0.5) * schritt, Y = v => oben + (1 - (v - min) / spanne) * (H - oben - unten);
+  g.strokeStyle = "#2a333d"; g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const y = Y(min + spanne * k / 4); g.beginPath(); g.moveTo(links, y); g.lineTo(B - rechts, y); g.stroke(); }
+  const breite = Math.max(2, schritt * 0.7);
+  sicht.forEach((x, i) => kerzeMalen(g, X(i), breite, Y, x));
+  if (a.fertig) {
+    extra.forEach((x, i) => kerzeMalen(g, X(a.n + i), breite, Y, x));
+    const e = a.echt, bx = X(a.n);
+    g.strokeStyle = "#4aa3ff"; g.lineWidth = 2; g.setLineDash([]);
+    g.strokeRect(bx - schritt / 2, Y(e[2]) - 4, schritt, Y(e[3]) - Y(e[2]) + 8);
+    g.fillStyle = "#4aa3ff"; g.font = "12px system-ui"; g.textAlign = "center";
+    g.fillText("echt", bx, Math.max(11, Y(e[2]) - 9));
+  } else {
+    g.strokeStyle = "#8b96a3"; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+    const bx = X(a.n) - schritt / 2, bb = Math.min(3 * schritt, B - rechts - bx);
+    g.strokeRect(bx, oben + 4, bb, H - oben - unten - 8); g.setLineDash([]);
+    g.fillStyle = "#8b96a3"; g.font = "bold 18px system-ui"; g.textAlign = "center";
+    g.fillText("?", bx + bb / 2, H / 2 + 6);
+  }
+  // Antwortkerzen: gemeinsamer Maßstab, die größte Spanne (Hoch bis Tief) füllt 75 % der Feldhöhe
+  const boxen = [...$("kerzenwahl").querySelectorAll("canvas")];
+  let ausdehnung = 1e-9;
+  a.optionen.forEach(o => { ausdehnung = Math.max(ausdehnung, o.k[2] - o.k[3]); });
+  boxen.forEach((cv, i) => {
+    const rr = cv.getBoundingClientRect(); cv.width = rr.width * dpr; cv.height = rr.height * dpr;
+    const gg = cv.getContext("2d"); gg.scale(dpr, dpr);
+    const skala = 0.75 * rr.height / ausdehnung, k = a.optionen[i].k;
+    const y = v => rr.height / 2 - (v - (k[2] + k[3]) / 2) * skala;
+    kerzeMalen(gg, rr.width / 2, Math.min(rr.width * 0.4, 30), y, k);
+  });
 }
 window.addEventListener("resize", () => S && !$("spiel").classList.contains("versteckt") && zeichnen());
 (async () => {
