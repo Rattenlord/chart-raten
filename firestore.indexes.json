@@ -1,0 +1,30 @@
+{
+  "indexes": [
+    { "collectionGroup": "ergebnisse", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "tag", "order": "ASCENDING" }, { "fieldPath": "kat", "order": "ASCENDING" },
+      { "fieldPath": "art", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "ergebnisse", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "tag", "order": "ASCENDING" }, { "fieldPath": "kat", "order": "ASCENDING" },
+      { "fieldPath": "art", "order": "ASCENDING" }, { "fieldPath": "kontinent", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "ergebnisse", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "tag", "order": "ASCENDING" }, { "fieldPath": "kat", "order": "ASCENDING" },
+      { "fieldPath": "art", "order": "ASCENDING" }, { "fieldPath": "land", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "ergebnisse", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "tag", "order": "ASCENDING" }, { "fieldPath": "kat", "order": "ASCENDING" },
+      { "fieldPath": "art", "order": "ASCENDING" }, { "fieldPath": "region", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "ergebnisse", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "tag", "order": "ASCENDING" }, { "fieldPath": "kat", "order": "ASCENDING" },
+      { "fieldPath": "art", "order": "ASCENDING" }, { "fieldPath": "stadt", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "summen", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "zr", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "summen", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "zr", "order": "ASCENDING" }, { "fieldPath": "kontinent", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "summen", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "zr", "order": "ASCENDING" }, { "fieldPath": "land", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "summen", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "zr", "order": "ASCENDING" }, { "fieldPath": "region", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] },
+    { "collectionGroup": "summen", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "zr", "order": "ASCENDING" }, { "fieldPath": "stadt", "order": "ASCENDING" }, { "fieldPath": "punkte", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

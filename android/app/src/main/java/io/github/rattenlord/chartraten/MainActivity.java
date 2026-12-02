@@ -5,9 +5,13 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -24,9 +28,18 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        web.setWebViewClient(new WebViewClient());
+        // Die Seite kommt ueber https://appassets.androidplatform.net/assets/ statt file://: ES-Module (Firebase) und Anmeldung brauchen einen echten Ursprung
+        final WebViewAssetLoader lader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return lader.shouldInterceptRequest(request.getUrl());
+            }
+        });
         setContentView(web);
         // Systemleisten nicht ueberlappen lassen (ab Android 15 sonst Edge-to-Edge)
         web.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -38,7 +51,7 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
-            web.loadUrl("file:///android_asset/index.html");
+            web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         }
     }
 

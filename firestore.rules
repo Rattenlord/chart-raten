@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Chart Guesser Quiz: Profile, Challenge-Ergebnisse, Summen fuer Woche und Allzeit.
+// Nur eigene Dokumente schreiben. Ein Ergebnis je Tag, Kategorie und Spielart (feste Dokument-ID, kein Update).
+// Summen duerfen nur im selben Schreibvorgang wie ein neues, eigenes Ergebnis wachsen.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function angemeldet() {
+      return request.auth != null;
+    }
+
+    function profilPfad(uid) {
+      return /databases/$(database)/documents/spieler/$(uid);
+    }
+
+    function profilOk(d) {
+      return d.keys().hasOnly(['uid', 'name', 'land', 'kontinent', 'region', 'stadt', 'code', 'erstellt', 'freunde'])
+        && d.name is string && d.name.size() >= 3 && d.name.size() <= 20
+        && d.land is string && d.land.size() == 2
+        && d.kontinent in ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA']
+        && d.region is string && d.region.size() <= 40
+        && d.stadt is string && d.stadt.size() <= 40
+        && d.code is string && d.code.size() == 8
+        && d.freunde is list && d.freunde.size() <= 29;
+    }
+
+    match /spieler/{uid} {
+      allow read: if angemeldet();
+      allow create: if angemeldet() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.erstellt == request.time
+        && profilOk(request.resource.data);
+      allow update: if angemeldet() && request.auth.uid == uid
+        && profilOk(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'land', 'kontinent', 'region', 'stadt', 'freunde']);
+      allow delete: if angemeldet() && request.auth.uid == uid;
+    }
+
+    function ergebnisOk(id) {
+      let d = request.resource.data;
+      let ms = request.time.toMillis();
+      let p = get(profilPfad(request.auth.uid)).data;
+      return d.keys().hasOnly(['uid', 'name', 'land', 'kontinent', 'region', 'stadt', 'tag', 'woche', 'kat', 'art', 'punkte', 'richtig', 'zeit'])
+        && d.uid == request.auth.uid
+        && d.name == p.name && d.land == p.land && d.kontinent == p.kontinent
+        && d.region == p.region && d.stadt == p.stadt
+        && d.tag is int && d.tag * 86400000 <= ms && (d.tag + 2) * 86400000 > ms
+        && d.woche is int && d.woche * 7 <= d.tag + 3 && d.tag + 3 < d.woche * 7 + 7
+        && d.kat is string && d.kat.size() >= 1 && d.kat.size() <= 30
+        && d.art in ['name', 'kerze']
+        && d.punkte is int && d.punkte >= 0 && d.punkte <= 60
+        && d.richtig is int && d.richtig >= 0 && d.richtig <= 10
+        && d.zeit == request.time
+        && id == string(d.tag) + '_' + d.kat + '_' + d.art + '_' + request.auth.uid;
+    }
+
+    match /ergebnisse/{id} {
+      allow read: if angemeldet();
+      allow create: if angemeldet() && ergebnisOk(id);
+      // Loeschen nur, wenn das Profil schon weg ist (Knopf "Profil loeschen")
+      allow delete: if angemeldet() && resource.data.uid == request.auth.uid
+        && !exists(profilPfad(request.auth.uid));
+    }
+
+    function summeOk(id) {
+      let d = request.resource.data;
+      let p = get(profilPfad(request.auth.uid)).data;
+      let ep = /databases/$(database)/documents/ergebnisse/$(d.letzte);
+      let e = getAfter(ep).data;
+      let alt = resource == null ? {'punkte': 0, 'tage': 0} : resource.data;
+      return d.keys().hasOnly(['uid', 'zr', 'name', 'land', 'kontinent', 'region', 'stadt', 'punkte', 'tage', 'letzte'])
+        && d.uid == request.auth.uid
+        && d.name == p.name && d.land == p.land && d.kontinent == p.kontinent
+        && d.region == p.region && d.stadt == p.stadt
+        && d.letzte is string
+        && !exists(ep) && existsAfter(ep)
+        && e.uid == request.auth.uid
+        && (d.zr == 'a' || d.zr == 'w' + string(e.woche))
+        && id == d.zr + '_' + request.auth.uid
+        && d.punkte == alt.punkte + e.punkte
+        && d.tage == alt.tage + 1;
+    }
+
+    match /summen/{id} {
+      allow read: if angemeldet();
+      allow create, update: if angemeldet() && summeOk(id);
+      allow delete: if angemeldet() && resource.data.uid == request.auth.uid
+        && !exists(profilPfad(request.auth.uid));
+    }
+  }
+}
