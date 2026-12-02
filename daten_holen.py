@@ -436,6 +436,121 @@ def binance(symbol, stellen=4):
         return punkte, "Binance"
     return None, grund
 
+# Drittquelle fuer Krypto: Coins, bei denen Yahoo und Binance zusammen unter KRYPTO_ZIEL_WOCHEN (44 = 10 Monate) liefern.
+# Alle Quellen sind schluessellos, liefern Tageskerzen und werden hier zu Wochenkerzen (Montag) zusammengefasst.
+KRYPTO_ZIEL_WOCHEN = 44
+_hl_namen = []   # None = noch nicht geladen; sonst Menge der Hyperliquid-Perp-Namen
+
+
+def tage_zu_wochen(tage, stellen=4):
+    """Fasst Tageskerzen [tag, o, h, l, c] zu Wochenkerzen mit Montag als Wochenbeginn (Tag-Nummer wie bei Yahoo)."""
+    wochen = {}
+    for t, o, h, l, c in sorted(tage):
+        w = (t + 3) // 7 * 7 - 3
+        if w not in wochen:
+            wochen[w] = [w, o, h, l, c]
+        else:
+            k = wochen[w]
+            k[2], k[3], k[4] = max(k[2], h), min(k[3], l), c
+    return [[w] + [float(f"{x:.{stellen}g}") for x in k[1:]] for w, k in sorted(wochen.items())]
+
+
+def _json_holen(host, url, daten=None):
+    """Eine Anfrage mit Host-Sperre nach 3 Fehlern in Folge (wie bei Binance). None bei Fehler oder Sperre."""
+    if host in _binance_gesperrt:
+        return None
+    try:
+        time.sleep(0.2)
+        kopf = {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}
+        with urllib.request.urlopen(urllib.request.Request(url, data=daten, headers=kopf), timeout=15) as r:
+            erg = json.load(r)
+        _binance_host_meldet(host, True)
+        return erg
+    except urllib.error.HTTPError as e:
+        _binance_host_meldet(host, e.code in (400, 404))  # Paar unbekannt: Host lebt
+    except Exception:  # noqa: BLE001
+        _binance_host_meldet(host, False)
+    return None
+
+
+def _tage_hyperliquid(basis):
+    global _hl_namen
+    host = "api.hyperliquid.xyz"
+    if not _hl_namen:
+        meta = _json_holen(host, f"https://{host}/info", b'{"type":"meta"}')
+        _hl_namen = [u["name"] for u in meta["universe"]] if meta else []
+        if not _hl_namen:
+            return None
+    if basis not in _hl_namen:
+        return None
+    jetzt = int(time.time() * 1000)
+    req = {"type": "candleSnapshot", "req": {"coin": basis, "interval": "1d", "startTime": jetzt - 1500 * 86400000, "endTime": jetzt}}
+    roh = _json_holen(host, f"https://{host}/info", json.dumps(req).encode())
+    return [[k["t"] // 86400000, float(k["o"]), float(k["h"]), float(k["l"]), float(k["c"])] for k in roh] if roh else None
+
+
+def _tage_kucoin(basis):
+    jetzt = int(time.time())
+    roh = _json_holen("api.kucoin.com", f"https://api.kucoin.com/api/v1/market/candles?symbol={urllib.parse.quote(basis)}-USDT&type=1day&startAt={jetzt - 1500 * 86400}&endAt={jetzt}")
+    if not roh or not roh.get("data"):
+        return None
+    return [[int(k[0]) // 86400, float(k[1]), float(k[3]), float(k[4]), float(k[2])] for k in roh["data"]]  # Reihenfolge O,C,H,L
+
+
+def _tage_gate(basis):
+    roh = _json_holen("api.gateio.ws", f"https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair={urllib.parse.quote(basis)}_USDT&interval=1d&limit=1000")
+    if not isinstance(roh, list):
+        return None
+    return [[int(k[0]) // 86400, float(k[5]), float(k[3]), float(k[4]), float(k[2])] for k in roh]  # t, Vol, C, H, L, O
+
+
+def _tage_bybit(basis):
+    roh = _json_holen("api.bybit.com", f"https://api.bybit.com/v5/market/kline?category=spot&symbol={urllib.parse.quote(basis)}USDT&interval=D&limit=1000")
+    if not roh or not roh.get("result", {}).get("list"):
+        return None
+    return [[int(k[0]) // 86400000] + [float(x) for x in k[1:5]] for k in roh["result"]["list"]]
+
+
+def _tage_okx(basis):
+    tage, danach = [], ""
+    for _ in range(4):  # 100 Kerzen je Seite
+        roh = _json_holen("www.okx.com", f"https://www.okx.com/api/v5/market/history-candles?instId={urllib.parse.quote(basis)}-USDT&bar=1D&limit=100{danach}")
+        if not roh or not roh.get("data"):
+            break
+        tage += [[int(k[0]) // 86400000] + [float(x) for x in k[1:5]] for k in roh["data"]]
+        danach = "&after=" + roh["data"][-1][0]
+    return tage or None
+
+
+DRITTQUELLEN = [("Hyperliquid", _tage_hyperliquid), ("KuCoin", _tage_kucoin), ("Gate", _tage_gate),
+                ("Bybit", _tage_bybit), ("OKX", _tage_okx)]
+
+
+def drittquelle(symbol, stellen=4):
+    """Liefert (punkte, quelle) der Quelle mit dem laengsten Verlauf; hoert auf, sobald eine KRYPTO_ZIEL_WOCHEN erreicht.
+    Gleiche Pruefungen wie bei Binance: Kerzen bereinigt, letzte Kerze jung, Kurs binnen Faktor 2 zu CoinGecko."""
+    basis = symbol[:-4]
+    preis = KRYPTO_PREIS.get(symbol)
+    beste, name = None, None
+    for qname, fkt in DRITTQUELLEN:
+        try:
+            tage = fkt(basis)
+        except Exception:  # noqa: BLE001
+            tage = None
+        if not tage:
+            continue
+        punkte = tage_zu_wochen([t for t in tage if min(t[1:]) > 0], stellen)
+        bereinige(symbol, punkte)
+        if len(punkte) < MIN_WOCHEN or time.time() / 86400 - punkte[-1][0] > MAX_ALTER_TAGE:
+            continue
+        if preis and not (0.5 < punkte[-1][4] / preis < 2.0):
+            continue
+        if beste is None or len(punkte) > len(beste):
+            beste, name = punkte, qname
+        if len(beste) >= KRYPTO_ZIEL_WOCHEN:
+            break
+    return (beste, name) if beste else (None, "Drittquelle ohne Treffer")
+
 
 def passt_zu_coin(coin, yahoo):
     """Yahoo vergibt Kuerzel mehrfach; die Namen muessen sich zumindest beruehren."""
@@ -491,7 +606,7 @@ def main():
         elif "Krypto" not in kategorien[sym]:
             kategorien[sym].append("Krypto")
         coinname[sym] = name
-    krypto_reihenfolge = [s for s, _ in krypto]
+    krypto_reihenfolge = list(dict.fromkeys(s for s, _ in krypto))  # ohne Doppelte, sonst zaehlt die Top-200-Grenze einen Coin zweimal
 
     paare = waehrungspaare() if "Währungen" in nur_kats else []
     for sym, name in paare:
@@ -524,24 +639,32 @@ def main():
 
     # Zweitquelle Binance fuer Coins, die Yahoo nicht (richtig) kennt; nur bis die Top 200 voll sind
     quellen = {s: "Yahoo" for s in ergebnis}
-    ersetzt = []
+    ersetzt, dritte = [], []
     if krypto_reihenfolge and "Krypto" in nur_kats:
         gefuellt = 0
         for sym in krypto_reihenfolge:
             if gefuellt >= 200:
                 break
-            if sym not in ergebnis:
-                punkte, info = binance(sym)
-                if punkte:
+            punkte, info = (ergebnis[sym], "Yahoo") if sym in ergebnis else binance(sym)
+            quelle = "Yahoo" if sym in ergebnis else "Binance"
+            if not punkte or len(punkte) < KRYPTO_ZIEL_WOCHEN:
+                p3, q3 = drittquelle(sym)
+                if p3 and (not punkte or len(p3) > len(punkte)):
+                    punkte, quelle, info = p3, q3, q3
+                    dritte.append(f"{sym[:-4]} ({q3}, {len(p3)} W.)")
+            if punkte:
+                if sym not in ergebnis or quellen.get(sym) != quelle:
                     ergebnis[sym] = punkte
-                    quellen[sym] = "Binance"
-                    ersetzt.append(sym)
+                    quellen[sym] = quelle
+                    if quelle == "Binance":
+                        ersetzt.append(sym)
                     fehlend.pop(sym, None)
-                else:
-                    fehlend[sym] = fehlend.get(sym, "") + " / " + info
+            else:
+                fehlend[sym] = fehlend.get(sym, "") + " / " + info
             if sym in ergebnis:
                 gefuellt += 1
         print(f"Krypto-Zweitquelle Binance: {len(ersetzt)} Coins ergaenzt: " + ", ".join(s[:-4] for s in ersetzt), flush=True)
+        print(f"Krypto-Drittquelle: {len(dritte)} Coins: " + ", ".join(dritte), flush=True)
 
     # Obergrenzen: Krypto 200 (nach Marktkapitalisierung), Waehrungen 100 (nach Wichtigkeit)
     def kappen(reihenfolge, kat, grenze):
