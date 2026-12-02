@@ -1,0 +1,42 @@
+name: Kurse auffrischen
+
+on:
+  schedule:
+    - cron: "0 4 * * 0"   # jeden Sonntag 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kurse-auffrischen
+  cancel-in-progress: false
+
+jobs:
+  auffrischen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Bricht mit Fehler ab (Exitcode ungleich 0), wenn die Quellen ausfallen oder
+      # insgesamt oder je Kategorie weniger als 80 Prozent der bisherigen Werte ankommen.
+      # Dann folgt kein Commit, das Spiel behaelt seinen alten Stand.
+      - name: Kurse holen
+        run: python daten_holen.py
+
+      - name: Aenderungen veroeffentlichen
+        run: |
+          git add data listen
+          if git diff --cached --quiet; then
+            echo "Keine Aenderungen."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Kurse automatisch aufgefrischt (Stand $(date -u +%d.%m.%Y))."
+          git push
