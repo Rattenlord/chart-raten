@@ -1,12 +1,44 @@
-"""Holt Wochenkerzen (10 Jahre) von Yahoo Finance und schreibt data.js fuer das Spiel.
+"""Holt Wochenkerzen (10 Jahre) von Yahoo Finance und schreibt die Kursdateien fuer das Spiel.
 
 Aufruf: python daten_holen.py
 Kein Schluessel noetig. Ein Wert, der nicht kommt, wird uebersprungen.
+
+Ausgabe:
+  data/<slug>.js   eine Datei je Kategorie (nur die gewaehlten Kategorien werden im Spiel geladen)
+  data/index.js    Stand, Kategorien mit Anzahl und die Namensliste aller Werte (ohne Kurse)
+  listen/*.json    zuletzt geholte Mitgliederlisten (Fallback, wenn Wikipedia oder CoinGecko nicht antworten)
+
+Schutz: kommen insgesamt oder in einer Kategorie weniger als 80 Prozent der bisherigen Werte an,
+bricht das Skript mit Exitcode 2 ab und schreibt nichts (das Spiel soll nicht still schrumpfen).
 """
 import json
+import os
+import re
+import sys
+import threading
 import time
+import unicodedata
+import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+WURZEL = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(WURZEL, "data")
+LISTEN = os.path.join(WURZEL, "listen")
+UA = "Mozilla/5.0 (compatible; chart-raten-datenholer/2.0; +https://github.com/Rattenlord/chart-raten)"
+MIN_WOCHEN = 30
+MAX_PARALLEL = 8
+MIN_ANTEIL = 0.8
+MAX_ALTER_TAGE = 45  # ein Wert, dessen letzte Kerze aelter ist, ist eingestellt
+
+# Anzeigereihenfolge im Spiel
+REIHENFOLGE = ["Indizes", "DAX 40", "MDAX", "Euro Stoxx 50", "S&P 500", "Nasdaq 100", "US-Aktien", "Tech-Aktien",
+               "Krypto", "Währungen", "Edelmetalle", "Rohstoffe"]
+SLUGS = {"Indizes": "indizes", "DAX 40": "dax-40", "MDAX": "mdax", "Euro Stoxx 50": "euro-stoxx-50",
+         "S&P 500": "sp-500", "Nasdaq 100": "nasdaq-100", "US-Aktien": "us-aktien", "Tech-Aktien": "tech-aktien",
+         "Krypto": "krypto", "Währungen": "waehrungen", "Edelmetalle": "edelmetalle", "Rohstoffe": "rohstoffe"}
+AKTIEN_KATEGORIEN = {"DAX 40", "MDAX", "Euro Stoxx 50", "S&P 500", "Nasdaq 100", "US-Aktien", "Tech-Aktien"}
 
 KATEGORIEN = {
     "DAX 40": {
@@ -81,11 +113,16 @@ KATEGORIEN = {
     "Edelmetalle": {
         "GC=F": "Gold", "SI=F": "Silber", "PL=F": "Platin", "PA=F": "Palladium",
     },
+    # Alles, was Yahoo als physischen Future (=F) liefert. Mikro-, Mini- und Finanzkontrakte
+    # (Zinsen, Indizes, Devisen) gehoeren nicht hierher, ETFs und Minenaktien ebenso nicht.
     "Rohstoffe": {
-        "CL=F": "Rohöl WTI", "BZ=F": "Rohöl Brent", "NG=F": "Erdgas", "HG=F": "Kupfer",
-        "ZW=F": "Weizen", "ZC=F": "Mais", "ZS=F": "Sojabohnen", "KC=F": "Kaffee",
-        "CC=F": "Kakao", "SB=F": "Zucker", "CT=F": "Baumwolle", "OJ=F": "Orangensaft",
-        "LE=F": "Lebendrind", "ALI=F": "Aluminium",
+        "CL=F": "Rohöl WTI", "BZ=F": "Rohöl Brent", "NG=F": "Erdgas", "HO=F": "Heizöl", "RB=F": "Benzin",
+        "HG=F": "Kupfer", "ALI=F": "Aluminium", "HRC=F": "Stahl", "TIO=F": "Eisenerz", "MTF=F": "Kohle",
+        "ZW=F": "Weizen", "KE=F": "Winterweizen", "ZC=F": "Mais", "ZS=F": "Sojabohnen",
+        "ZM=F": "Sojaschrot", "ZL=F": "Sojaöl", "ZO=F": "Hafer", "ZR=F": "Reis", "LBR=F": "Holz",
+        "KC=F": "Kaffee", "CC=F": "Kakao", "SB=F": "Zucker", "CT=F": "Baumwolle", "OJ=F": "Orangensaft",
+        "LE=F": "Lebendrind", "GF=F": "Mastrind", "HE=F": "Magerschwein",
+        "DC=F": "Milch", "GNF=F": "Magermilchpulver", "CB=F": "Butter", "EH=F": "Ethanol",
     },
     "Krypto": {
         "BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana", "XRP-USD": "XRP",
@@ -93,51 +130,365 @@ KATEGORIEN = {
     },
 }
 
+# ---------------------------------------------------------------- Waehrungspaare
+# Rangfolge der Waehrungen; ein Paar heisst "frueher/spaeter" (EUR/USD, USD/JPY, EUR/TRY).
+WAEHRUNGEN = ["EUR", "GBP", "AUD", "NZD", "USD", "CAD", "CHF", "JPY", "SEK", "NOK", "PLN", "CZK", "HUF",
+              "TRY", "ZAR", "MXN", "CNY", "SGD", "INR", "BRL", "KRW", "ILS", "THB"]
+WAEHRUNGS_KANDIDATEN = 120  # mehr als 100, falls Yahoo einzelne Paare nicht hat
+WAEHRUNGS_ZIEL = 100
 
-def holen(symbol):
+
+def waehrungspaare():
+    paare = [(i + j, i, WAEHRUNGEN[i], WAEHRUNGEN[j]) for i in range(len(WAEHRUNGEN)) for j in range(i + 1, len(WAEHRUNGEN))]
+    paare.sort()
+    return [(f"{a}{b}=X", f"{a}/{b}") for _, _, a, b in paare[:WAEHRUNGS_KANDIDATEN]]
+
+
+# ---------------------------------------------------------------- Namen kuerzen
+SUFFIX = {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "ag", "se",
+          "nv", "sa", "holdings", "holding", "group", "llc", "lp", "and", "&", "class", "platforms", "international"}
+
+
+def kurzname(roh):
+    n = re.sub(r"<ref.*?(</ref>|/>)", "", roh, flags=re.S)
+    n = re.sub(r"\{\{.*?\}\}", "", n)
+    n = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", n)
+    n = n.replace("&amp;", "&").replace("'''", "").replace("''", "")
+    n = re.sub(r"\(.*?\)", "", n)
+    n = re.sub(r"[\[\]]", "", n)
+    n = re.sub(r"\s+", " ", n).strip(" ,.")
+    n = re.sub(r"^The\s+", "", n)
+    teile = n.replace(",", " ").split()
+    while len(teile) > 1:
+        letzt = teile[-1].strip(".").lower()
+        if letzt in SUFFIX:
+            teile.pop()
+            continue
+        break
+    # "N.V." und Co. am Ende
+    text = " ".join(teile)
+    text = re.sub(r"\s+(N\.V\.|S\.A\.|SE|AG|plc|PLC|Ltd\.?|Co\.?)$", "", text).strip(" ,.&")
+    return text or roh.strip()
+
+
+def norm(s):
+    s = unicodedata.normalize("NFD", s.lower())
+    return re.sub(r"[^a-z0-9]", "", "".join(c for c in s if not unicodedata.combining(c)))
+
+
+# ---------------------------------------------------------------- Quellen mit Fallback
+def web_text(url, versuche=3):
+    letzter = None
+    for v in range(versuche):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=30) as r:
+                return r.read().decode("utf-8")
+        except Exception as e:  # noqa: BLE001
+            letzter = e
+            time.sleep(2 + 3 * v)
+    raise RuntimeError(f"{url}: {letzter}")
+
+
+def liste_laden(name):
+    pfad = os.path.join(LISTEN, name + ".json")
+    with open(pfad, encoding="utf-8") as f:
+        return [tuple(x) for x in json.load(f)]
+
+
+def liste_speichern(name, eintraege):
+    os.makedirs(LISTEN, exist_ok=True)
+    with open(os.path.join(LISTEN, name + ".json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump([list(e) for e in eintraege], f, ensure_ascii=False, indent=0)
+        f.write("\n")
+
+
+def mit_fallback(name, holer, mindestens):
+    """Holt eine Liste frisch; bei Fehler oder zu kleinem Ergebnis gilt die gespeicherte letzte Liste."""
+    try:
+        eintraege = holer()
+        if len(eintraege) < mindestens:
+            raise RuntimeError(f"nur {len(eintraege)} Eintraege (erwartet mindestens {mindestens})")
+        liste_speichern(name, eintraege)
+        print(f"Liste {name}: {len(eintraege)} frisch geholt", flush=True)
+        return eintraege
+    except Exception as e:  # noqa: BLE001
+        eintraege = liste_laden(name)
+        print(f"Liste {name}: Quelle nicht nutzbar ({e}), gespeicherte Liste mit {len(eintraege)} Eintraegen", flush=True)
+        return eintraege
+
+
+def wiki_tabelle(seite, symbolspalte_regex):
+    roh = web_text(f"https://en.wikipedia.org/w/index.php?title={urllib.parse.quote(seite)}&action=raw")
+    tab = roh[roh.index('id="constituents"'):]
+    tab = tab[:tab.index("\n|}")]
+    zeilen = tab.split("\n|-")[1:]
+    aus = []
+    for z in zeilen:
+        zellen = [c.strip() for c in re.split(r"\n\|\|?|\s\|\|\s", z.strip("\n")) if c.strip()]
+        zellen = [re.sub(r"^\|\s*", "", c) for c in zellen]
+        if len(zellen) < 2:
+            continue
+        m = re.search(symbolspalte_regex, zellen[0])
+        if not m:
+            continue
+        sym = m.group(1).strip().replace(".", "-").upper()
+        aus.append((sym, kurzname(zellen[1])))
+    return aus
+
+
+def sp500():
+    return wiki_tabelle("List_of_S&P_500_companies", r"(?:Symbol\|)?([A-Za-z.\-]{1,6})\}\}")
+
+
+def nasdaq100():
+    def holen():
+        roh = web_text("https://en.wikipedia.org/w/index.php?title=List_of_NASDAQ-100_companies&action=raw")
+        tab = roh[roh.index('id="constituents"'):]
+        tab = tab[:tab.index("\n|}")]
+        aus = []
+        for z in tab.split("\n|-")[1:]:
+            teile = re.split(r"\s\|\|\s", re.sub(r"^\s*\|\s*", "", z.strip("\n"), count=1))
+            if len(teile) < 2:
+                continue
+            sym = teile[0].strip()
+            if not re.fullmatch(r"[A-Z.\-]{1,6}", sym):
+                continue
+            aus.append((sym.replace(".", "-"), kurzname(teile[1])))
+        return aus
+    return holen()
+
+
+STABIL_SYMBOLE = {"usdt", "usdc", "dai", "usde", "usds", "busd", "tusd", "fdusd", "usdd", "pyusd", "gusd", "usdp",
+                  "frax", "lusd", "susd", "eurc", "eurs", "usdb", "usd0", "usdy", "usdt0", "rlusd", "usdg", "bfusd",
+                  "usdtb", "usdf", "crvusd", "gho", "mim", "usdx", "usd1", "usdai", "ustb", "buidl", "usyc", "usdo",
+                  "paxg", "xaut", "kau", "wbtc", "weth", "steth", "wsteth", "weeth", "cbbtc", "cbeth", "reth", "wbeth",
+                  "wbnb", "solvbtc", "lbtc", "ezeth", "rseth", "jitosol", "msol", "bnsol", "bsol", "susde", "sdai",
+                  "susds", "eeth", "oseth", "ethx", "tbtc", "fbtc", "wrbtc", "stbtc", "unibtc", "pumpbtc", "wtrx"}
+STABIL_NAME = re.compile(r"wrapped|staked|staking|restaked|bridged|\bpeg\b|tokenized|stablecoin|\busd\b|dollar|"
+                         r"treasury|liquid|yield|btc\.b", re.I)
+# Tokenisierte Aktien, ETFs, Metalle und Waehrungs-Token sind keine Krypto-Coins
+KEIN_COIN = re.compile(r"xstock|tokenized|\bgold\b|\bsilver\b|coinvertible|jpy coin|brazilian digital|^usd|^eur |"
+                       r"^usa?t$|^a7a5$|\(ondo", re.I)
+
+
+def krypto_kandidaten():
+    aus = []
+    for seite in (1, 2):
+        url = ("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc"
+               f"&per_page=250&page={seite}&sparkline=false")
+        aus += json.loads(web_text(url))
+        time.sleep(2)
+    erg = []
+    for c in aus:
+        sym, name, preis = c["symbol"].lower(), c["name"], c.get("current_price") or 0
+        if KEIN_COIN.search(name) or sym in STABIL_SYMBOLE or c["id"].startswith(("wrapped-", "staked-", "binance-peg", "bridged-")):
+            continue
+        if STABIL_NAME.search(name) and (0.97 < preis < 1.03 or re.search(r"wrapped|staked|staking|bridged|peg", name, re.I)):
+            continue
+        erg.append((sym.upper() + "-USD", name))
+    return erg
+
+
+# ---------------------------------------------------------------- Yahoo
+_pause = threading.Lock()
+_naechster = [0.0]
+
+
+def takt(abstand=0.12):
+    """Dosiert die Anfragen: alle Threads zusammen hoechstens ein Aufruf je 'abstand' Sekunden."""
+    with _pause:
+        jetzt = time.time()
+        warte = max(0.0, _naechster[0] - jetzt)
+        _naechster[0] = max(jetzt, _naechster[0]) + abstand
+    if warte:
+        time.sleep(warte)
+
+
+def holen(symbol, stellen=4):
+    """Liefert (punkte, yahoo_name) oder (None, grund)."""
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=10y&interval=1wk"
     anfrage = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    for versuch in range(3):
+    grund = "?"
+    for versuch in range(4):
+        takt()
         try:
-            daten = json.load(urllib.request.urlopen(anfrage, timeout=20))
+            with urllib.request.urlopen(anfrage, timeout=25) as r:
+                daten = json.load(r)
             ergebnis = daten["chart"]["result"][0]
-            zeiten = ergebnis["timestamp"]
             q = ergebnis["indicators"]["quote"][0]
             punkte = []
-            for t, o, h, l, c in zip(zeiten, q["open"], q["high"], q["low"], q["close"]):
+            for t, o, h, l, c in zip(ergebnis["timestamp"], q["open"], q["high"], q["low"], q["close"]):
                 if None in (o, h, l, c):
                     continue
-                punkte.append([t // 86400] + [float(f"{x:.4g}") for x in (o, h, l, c)])
-            return punkte if len(punkte) >= 30 else None
-        except Exception:
+                punkte.append([t // 86400] + [float(f"{x:.{stellen}g}") for x in (o, h, l, c)])
+            meta = ergebnis.get("meta", {})
+            name = meta.get("longName") or meta.get("shortName") or ""
+            if len(punkte) < MIN_WOCHEN:
+                return None, f"nur {len(punkte)} Wochen"
+            if time.time() / 86400 - punkte[-1][0] > MAX_ALTER_TAGE:
+                return None, "eingestellt (letzte Kerze alt)"
+            return punkte, name
+        except urllib.error.HTTPError as e:
+            grund = f"HTTP {e.code}"
+            if e.code == 404:
+                return None, grund
+            time.sleep(5 * (versuch + 1) if e.code == 429 else 1 + versuch)
+        except Exception as e:  # noqa: BLE001
+            grund = type(e).__name__
             time.sleep(1 + versuch)
-    return None
+    return None, grund
+
+
+def passt_zu_coin(coin, yahoo):
+    """Yahoo vergibt Kuerzel mehrfach; die Namen muessen sich zumindest beruehren."""
+    y = norm(yahoo)
+    teile = [norm(t) for t in re.split(r"\s+", coin) if len(norm(t)) >= 3]
+    return bool(y) and (any(t in y for t in teile) or norm(coin) in y or y.replace("usd", "") in norm(coin))
+
+
+# ---------------------------------------------------------------- Zusammenbau
+def aktie_zusammenfuehren(kat, eintraege, namen, kategorien, schluessel):
+    """Haengt Eintraege einer Aktienliste an; gleiche Symbole oder gleiche Firmennamen werden zusammengelegt."""
+    for sym, name in eintraege:
+        k = norm(re.sub(r"\(.*?\)", "", name))
+        ziel = sym if sym in namen else schluessel.get(k)
+        if ziel is None:
+            ziel = sym
+            namen[sym] = name
+            schluessel[k] = sym
+        if kat not in kategorien.setdefault(ziel, []):
+            kategorien[ziel].append(kat)
 
 
 def main():
-    import urllib.parse  # noqa: F401
-    # Ein Wert kann in mehreren Kategorien stehen (SAP: DAX, Euro Stoxx 50, Tech)
-    namen, kategorien = {}, {}
+    for strom in (sys.stdout, sys.stderr):
+        strom.reconfigure(encoding="utf-8", errors="replace")  # Windows-Konsole kennt kein UTF-8 von Haus aus
+    start = time.time()
+    namen, kategorien, schluessel, nur_krypto = {}, {}, {}, {}
     for kat, eintraege in KATEGORIEN.items():
         for sym, name in eintraege.items():
             namen.setdefault(sym, name)
             kategorien.setdefault(sym, []).append(kat)
+            if kat in AKTIEN_KATEGORIEN:
+                schluessel.setdefault(norm(re.sub(r"\(.*?\)", "", name)), sym)
+
+    aktie_zusammenfuehren("S&P 500", mit_fallback("sp500", sp500, 400), namen, kategorien, schluessel)
+    aktie_zusammenfuehren("Nasdaq 100", mit_fallback("nasdaq100", nasdaq100, 80), namen, kategorien, schluessel)
+
+    krypto = mit_fallback("krypto", krypto_kandidaten, 150)
+    coinname = {}
+    for sym, name in krypto:
+        if sym not in namen:
+            namen[sym] = name
+            kategorien[sym] = ["Krypto"]
+        elif "Krypto" not in kategorien[sym]:
+            kategorien[sym].append("Krypto")
+        coinname[sym] = name
+    krypto_reihenfolge = [s for s, _ in krypto]
+
+    paare = waehrungspaare()
+    for sym, name in paare:
+        namen[sym] = name
+        kategorien[sym] = ["Währungen"]
+    waehr_reihenfolge = [s for s, _ in paare]
+    waehr_set = set(waehr_reihenfolge)
+
     auftraege = list(namen)
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        reihen = list(pool.map(holen, auftraege))
-    werte, fehlend = [], []
-    for sym, punkte in zip(auftraege, reihen):
+    print(f"{len(auftraege)} Symbole werden geholt (max. {MAX_PARALLEL} gleichzeitig)", flush=True)
+
+    def job(sym):
+        return holen(sym, 5 if sym in waehr_set else 4)
+
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        reihen = list(pool.map(job, auftraege))
+
+    ergebnis, fehlend = {}, {}
+    for sym, (punkte, info) in zip(auftraege, reihen):
+        if punkte and sym in coinname and kategorien[sym] == ["Krypto"] and not passt_zu_coin(coinname[sym], info):
+            punkte, info = None, f"Kuerzel gehoert bei Yahoo zu '{info}'"
         if punkte:
-            werte.append({"kategorien": kategorien[sym], "symbol": sym, "name": namen[sym], "punkte": punkte})
+            ergebnis[sym] = punkte
         else:
-            fehlend.append(sym)
-    with open("data.js", "w", encoding="utf-8", newline="\n") as f:
-        f.write("window.CHART_DATEN = ")
-        json.dump({"stand": time.strftime("%d.%m.%Y"), "werte": werte}, f, ensure_ascii=False, separators=(",", ":"))
+            fehlend[sym] = info
+
+    # Obergrenzen: Krypto 200 (nach Marktkapitalisierung), Waehrungen 100 (nach Wichtigkeit)
+    def kappen(reihenfolge, kat, grenze):
+        vorhanden = [s for s in reihenfolge if s in ergebnis and kat in kategorien[s]]
+        for s in vorhanden[grenze:]:
+            kategorien[s].remove(kat)
+            if not kategorien[s]:
+                del ergebnis[s]
+    kappen(krypto_reihenfolge, "Krypto", 200)
+    kappen(waehr_reihenfolge, "Währungen", WAEHRUNGS_ZIEL)
+
+    werte = []
+    for sym in auftraege:
+        if sym in ergebnis:
+            kats = sorted(kategorien[sym], key=lambda k: REIHENFOLGE.index(k) if k in REIHENFOLGE else 99)
+            werte.append({"kategorien": kats, "symbol": sym, "name": namen[sym], "punkte": ergebnis[sym]})
+
+    # Schutz gegen stilles Schrumpfen
+    alt = bisherige_anzahl()
+    neu = {k: sum(1 for w in werte if k in w["kategorien"]) for k in REIHENFOLGE}
+    if alt:
+        probleme = []
+        if len(werte) < MIN_ANTEIL * alt["gesamt"]:
+            probleme.append(f"gesamt {len(werte)} statt bisher {alt['gesamt']}")
+        for k, n_alt in alt["kategorien"].items():
+            if n_alt >= 5 and neu.get(k, 0) < MIN_ANTEIL * n_alt:
+                probleme.append(f"{k}: {neu.get(k, 0)} statt bisher {n_alt}")
+        if probleme:
+            print("ABBRUCH, zu wenige Werte, nichts geschrieben: " + "; ".join(probleme), file=sys.stderr)
+            print(f"Fehlend ({len(fehlend)}): " + ", ".join(f"{s} [{g}]" for s, g in list(fehlend.items())[:60]), file=sys.stderr)
+            return 2
+
+    schreiben(werte)
+    dauer = time.time() - start
+    print(f"{len(werte)} von {len(auftraege)} Werten geholt in {dauer:.0f} s.")
+    for k in REIHENFOLGE:
+        print(f"  {k}: {neu[k]}")
+    print(f"Fehlend ({len(fehlend)}): " + ", ".join(f"{s} [{g}]" for s, g in fehlend.items()))
+    return 0
+
+
+def bisherige_anzahl():
+    pfad = os.path.join(DATA, "index.js")
+    if not os.path.exists(pfad):
+        return None
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            idx = json.loads(f.read().split("=", 1)[1].rstrip().rstrip(";"))
+        return {"gesamt": len(idx["namen"]), "kategorien": {k["name"]: k["anzahl"] for k in idx["kategorien"]}}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def schreiben(werte):
+    os.makedirs(DATA, exist_ok=True)
+    stand = time.strftime("%d.%m.%Y")
+    kats = []
+    geschrieben = set()
+    for k in REIHENFOLGE:
+        teil = [w for w in werte if k in w["kategorien"]]
+        if not teil:
+            continue
+        slug = SLUGS[k]
+        with open(os.path.join(DATA, slug + ".js"), "w", encoding="utf-8", newline="\n") as f:
+            f.write('window.CHART_TEILE=window.CHART_TEILE||{};window.CHART_TEILE["%s"]=' % slug)
+            json.dump({"name": k, "werte": teil}, f, ensure_ascii=False, separators=(",", ":"))
+            f.write(";\n")
+        kats.append({"name": k, "slug": slug, "anzahl": len(teil)})
+        geschrieben.add(slug + ".js")
+    index = {"stand": stand, "kategorien": kats,
+             "namen": [{"name": w["name"], "symbol": w["symbol"], "kategorien": w["kategorien"]} for w in werte]}
+    with open(os.path.join(DATA, "index.js"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("window.CHART_INDEX=")
+        json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")
-    print(f"{len(werte)} von {len(auftraege)} Werten geholt. Fehlend: {', '.join(fehlend) or 'keine'}")
+    for datei in os.listdir(DATA):
+        if datei.endswith(".js") and datei != "index.js" and datei not in geschrieben:
+            os.remove(os.path.join(DATA, datei))
 
 
 if __name__ == "__main__":
-    import urllib.parse
-    main()
+    sys.exit(main())

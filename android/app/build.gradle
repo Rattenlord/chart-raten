@@ -15,8 +15,8 @@ android {
         applicationId "io.github.rattenlord.chartraten"
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
     }
     signingConfigs {
         release {
@@ -45,8 +45,10 @@ android {
 // Web-Dateien beim Bau aus dem Elternordner holen
 tasks.register('webKopieren', Copy) {
     from(rootProject.file('..')) {
-        include 'index.html', 'data.js', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png'
+        include 'index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'data/**'
     }
     into file('src/main/assets')
+    // alte Kopien (zum Beispiel data.js) nicht mitschleppen
+    doFirst { delete fileTree(dir: file('src/main/assets')) }
 }
 preBuild.dependsOn 'webKopieren'

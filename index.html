@@ -127,19 +127,38 @@
   </section>
   <p class="leise" style="margin-top:30px;text-align:center"><a href="datenschutz.html" style="color:#8b96a3">Datenschutz</a> · Kurse: Wochenwerte, nur zum Spielen, keine Anlageberatung</p>
 </main>
-<script src="data.js"></script>
 <script>
-const D = window.CHART_DATEN;
 const $ = id => document.getElementById(id);
-$("stand").textContent = `(${D.werte.length} Werte, Stand ${D.stand})`;
 
-// Auswahl auf dem Startbildschirm
-const REIHENFOLGE = ["DAX 40", "MDAX", "Euro Stoxx 50", "US-Aktien", "Tech-Aktien", "Indizes", "Edelmetalle", "Rohstoffe", "Krypto"];
-const vorhanden = new Set(D.werte.flatMap(w => w.kategorien));
-const kats = [...REIHENFOLGE.filter(k => vorhanden.has(k)), ...[...vorhanden].filter(k => !REIHENFOLGE.includes(k))];
-const inTopf = w => w.kategorien.some(k => katAn.has(k));
-const katAn = new Set(kats);
+// Daten laden: erst data/index.js (Namen und Kategorien), die Kurse je Kategorie erst beim Start des Spiels.
+// Kein fetch, nur <script>-Tags: das geht auch unter file:// in der Android-WebView.
+// In der App (file://) kommen frische Dateien von GitHub Pages, ohne Netz die eingebauten.
+const LOKAL = "data/", ONLINE = "https://rattenlord.github.io/chart-raten/data/";
+let basis = LOKAL;
+const skript = (url, ms) => new Promise((ok, nein) => {
+  const s = document.createElement("script");
+  const t = setTimeout(() => { s.remove(); nein(new Error("Zeit")); }, ms);
+  s.onload = () => { clearTimeout(t); ok(); };
+  s.onerror = () => { clearTimeout(t); s.remove(); nein(new Error("Fehler")); };
+  s.src = url; document.head.appendChild(s);
+});
+async function ladeIndex() {
+  if (location.protocol === "file:" && navigator.onLine !== false) {
+    try { await skript(ONLINE + "index.js", 8000); basis = ONLINE; return; } catch {}
+  }
+  await skript(LOKAL + "index.js", 15000);
+}
+window.CHART_TEILE = window.CHART_TEILE || {};
+async function ladeTeil(slug) {
+  if (window.CHART_TEILE[slug]) return;
+  try { await skript(basis + slug + ".js", 120000); }
+  catch (e) { if (basis === LOKAL) throw e; await skript(LOKAL + slug + ".js", 120000); }
+}
+
+let IDX, kats = [], katAn = new Set();
 const wahl = {};
+const inTopf = w => w.kategorien.some(k => katAn.has(k));
+const REIHENFOLGE = ["Indizes", "DAX 40", "MDAX", "Euro Stoxx 50", "S&P 500", "Nasdaq 100", "US-Aktien", "Tech-Aktien", "Krypto", "Währungen", "Edelmetalle", "Rohstoffe"];
 function katZeichnen() {
   const box = $("kategorien"); box.innerHTML = "";
   const alle = document.createElement("button");
@@ -149,18 +168,16 @@ function katZeichnen() {
   box.appendChild(alle);
   kats.forEach(k => {
     const b = document.createElement("button");
-    const n = D.werte.filter(w => w.kategorien.includes(k)).length;
     b.className = "chip" + (katAn.has(k) ? " an" : "");
-    b.textContent = `${k} (${n})`;
+    b.textContent = `${k} (${IDX.kategorien.find(x => x.name === k).anzahl})`;
     b.onclick = () => { katAn.has(k) ? katAn.delete(k) : katAn.add(k); katZeichnen(); };
     box.appendChild(b);
   });
-  const n = D.werte.filter(inTopf).length;
+  const n = IDX.namen.filter(inTopf).length;
   rekordZeigen();
   $("anzahl").textContent = `${n} Werte im Topf`;
   $("los").disabled = n < 4;
 }
-katZeichnen();
 document.querySelectorAll("[data-gruppe]").forEach(g => {
   const setze = b => { g.querySelectorAll(".chip").forEach(x => x.classList.remove("an")); b.classList.add("an"); wahl[g.dataset.gruppe] = b.dataset.wert; };
   g.querySelectorAll(".chip").forEach(b => { b.onclick = () => { setze(b); rekordZeigen(); }; if (b.classList.contains("an")) setze(b); });
@@ -180,14 +197,27 @@ function rekordZeigen() {
   const zeilen = Object.entries(alle).sort((a, b) => b[1].punkte - a[1].punkte).slice(0, 15);
   $("bestenliste").innerHTML = zeilen.length ? zeilen.map(([k, v]) => `<tr><td><b>${v.punkte}</b></td><td>${k}</td><td class="leise">${v.richtig}/${v.von}</td><td class="leise">${v.datum}</td></tr>`).join("") : "";
 }
-rekordZeigen();
 
 // Spielzustand
 let S;
 const mischen = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-$("los").onclick = () => {
-  const topf = D.werte.filter(inTopf);
+$("los").onclick = async () => {
+  const slugs = IDX.kategorien.filter(k => katAn.has(k.name)).map(k => k.slug);
+  $("los").disabled = true;
+  try {
+    for (let i = 0; i < slugs.length; i++) {
+      $("anzahl").textContent = `Lade Kurse … (${i + 1} von ${slugs.length})`;
+      await ladeTeil(slugs[i]);
+    }
+  } catch {
+    $("anzahl").textContent = "Laden fehlgeschlagen. Internet prüfen und noch einmal versuchen.";
+    $("los").disabled = false; return;
+  }
+  katZeichnen();
+  const eindeutig = new Map();
+  slugs.forEach(sl => window.CHART_TEILE[sl].werte.forEach(w => eindeutig.set(w.symbol, w)));
+  const topf = [...eindeutig.values()];
   const runden = Math.min(+wahl.runden, wahl.runden === "9999" ? 9999 : topf.length);
   S = { topf, reihe: mischen(topf), runden, nr: 0, punkte: 0, serie: 0, log: [] };
   $("start").classList.add("versteckt"); $("ende").classList.add("versteckt"); $("spiel").classList.remove("versteckt");
@@ -217,9 +247,11 @@ function naechste() {
     $("antwortVier").classList.remove("versteckt"); $("antwortFrei").classList.add("versteckt");
     // Falsche Antworten bevorzugt aus derselben Kategorie, damit es nicht zu leicht wird
     const gemeinsam = w => w.kategorien.some(k => wert.kategorien.includes(k));
-    const gleich = mischen(D.werte.filter(w => w !== wert && gemeinsam(w)));
-    const rest = mischen(D.werte.filter(w => w !== wert && !gemeinsam(w)));
-    const optionen = mischen([wert, ...[...gleich, ...rest].slice(0, 3)]);
+    const gleich = mischen(IDX.namen.filter(w => w.symbol !== wert.symbol && gemeinsam(w)));
+    const rest = mischen(IDX.namen.filter(w => w.symbol !== wert.symbol && !gemeinsam(w)));
+    const gesehen = new Set([wert.name]), falsche = [];
+    for (const w of [...gleich, ...rest]) { if (falsche.length === 3) break; if (!gesehen.has(w.name)) { gesehen.add(w.name); falsche.push(w); } }
+    const optionen = mischen([wert, ...falsche]);
     const box = $("antwortVier"); box.innerHTML = "";
     optionen.forEach(o => {
       const b = document.createElement("button"); b.textContent = o.name;
@@ -245,7 +277,7 @@ function abstand(a, b) {
 }
 function passt(eingabe, w) {
   const e = norm(eingabe); if (!e) return false;
-  const kuerzel = norm(w.symbol.replace(/\.DE$|-USD$|=F$|^\^/g, ""));
+  const kuerzel = norm(w.symbol.replace(/-USD$|=F$|=X$|\.[A-Z]{1,2}$|^\^/g, ""));
   const name = norm(w.name);
   const kern = norm(w.name.replace(/\(.*\)/, ""));
   const klammer = (w.name.match(/\((.*)\)/) || [])[1];
@@ -256,7 +288,7 @@ let vorschlagIndex = -1;
 $("eingabe").oninput = () => {
   const e = norm($("eingabe").value); const box = $("vorschlaege"); box.innerHTML = ""; vorschlagIndex = -1;
   if (e.length < 2) return;
-  D.werte.filter(w => norm(w.name).includes(e)).slice(0, 6).forEach(w => {
+  IDX.namen.filter(w => norm(w.name).includes(e)).slice(0, 6).forEach(w => {
     const d = document.createElement("div"); d.textContent = w.name;
     d.onclick = () => { $("eingabe").value = w.name; raten(); };
     box.appendChild(d);
@@ -385,6 +417,16 @@ function zeichnen() {
   g.strokeStyle = steigt ? "#2ecc71" : "#e74c3c"; g.lineWidth = 2; g.stroke();
 }
 window.addEventListener("resize", () => S && !$("spiel").classList.contains("versteckt") && zeichnen());
+(async () => {
+  try { await ladeIndex(); }
+  catch { $("kategorien").textContent = "Die Kursdaten konnten nicht geladen werden. Bitte Seite neu laden."; return; }
+  IDX = window.CHART_INDEX;
+  $("stand").textContent = `(${IDX.namen.length} Werte, Stand ${IDX.stand})`;
+  kats = REIHENFOLGE.filter(k => IDX.kategorien.some(x => x.name === k)).concat(IDX.kategorien.map(x => x.name).filter(k => !REIHENFOLGE.includes(k)));
+  // Vorgewaehlt: die kleinen Kategorien, damit der erste Start schnell geht; S&P 500, Krypto und Co. per Klick dazu
+  IDX.kategorien.forEach(k => { if (k.anzahl <= 60) katAn.add(k.name); });
+  katZeichnen();
+})();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
