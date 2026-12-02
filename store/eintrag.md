@@ -14,6 +14,8 @@ Erkennst du den Wert am Chart? Aktien, Krypto, Währungen, Gold, Öl und mehr.
 ## Vollstaendige Beschreibung
 Du siehst einen Kursverlauf ohne Namen und ohne Preise. Welche Aktie, welcher Rohstoff, welcher Index steckt dahinter?
 
+Neu: die Spielart „Nächste Kerze“. Du siehst den Chart bis zu einer Woche und tippst, wie die nächste Wochenkerze aussieht.
+
 Wähle, was drankommt:
 • DAX 40, MDAX, Euro Stoxx 50
 • S&P 500 und Nasdaq 100 komplett
