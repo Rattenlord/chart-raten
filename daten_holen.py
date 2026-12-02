@@ -385,37 +385,55 @@ def holen(symbol, stellen=4):
     return None, grund
 
 
+_binance_gesperrt = set()   # Hosts, die gesperrt sind (z. B. HTTP 451 aus GitHub Actions) oder dauernd ausfallen
+_binance_fehler = {}
+
+
+def _binance_host_meldet(host, ok):
+    """Merkt sich Ausfaelle; nach 3 Ausfaellen in Folge gilt der Host fuer den ganzen Lauf als gesperrt."""
+    _binance_fehler[host] = 0 if ok else _binance_fehler.get(host, 0) + 1
+    if _binance_fehler[host] >= 3:
+        _binance_gesperrt.add(host)
+
+
 def binance(symbol, stellen=4):
     """Zweitquelle fuer Krypto: woechentliche Spot-Kerzen <COIN>USDT von Binance (kein Schluessel).
     Liefert (punkte, grund). Weicht der letzte Schluss um mehr als Faktor 2 vom CoinGecko-Kurs ab,
-    gilt das Paar als anderer Coin gleichen Kuerzels und wird verworfen."""
+    gilt das Paar als anderer Coin gleichen Kuerzels und wird verworfen.
+    Ein gesperrter oder ausgefallener Host wird nach 3 Fehlern in Folge fuer den Lauf uebersprungen,
+    damit der Lauf nicht minutenlang auf Wiederholungen wartet."""
     basis = symbol[:-4]
-    grund = "?"
+    grund = "Binance gesperrt"
     for host in BINANCE_HOSTS:
+        if host in _binance_gesperrt:
+            continue
         url = f"https://{host}/api/v3/klines?symbol={urllib.parse.quote(basis)}USDT&interval=1w&limit=530"
-        for versuch in range(3):
+        try:
             time.sleep(0.15)
-            try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=25) as r:
-                    roh = json.load(r)
-                punkte = [[int(k[0]) // 86400000] + [float(f"{float(x):.{stellen}g}") for x in k[1:5]] for k in roh]
-                bereinige(symbol, punkte)
-                if len(punkte) < MIN_WOCHEN:
-                    return None, f"Binance nur {len(punkte)} Wochen"
-                if time.time() / 86400 - punkte[-1][0] > MAX_ALTER_TAGE:
-                    return None, "Binance eingestellt"
-                preis = KRYPTO_PREIS.get(symbol)
-                if preis and not (0.5 < punkte[-1][4] / preis < 2.0):
-                    return None, f"Binance-Kurs {punkte[-1][4]} passt nicht zu CoinGecko {preis}"
-                return punkte, "Binance"
-            except urllib.error.HTTPError as e:
-                grund = f"Binance HTTP {e.code}"
-                if e.code in (400, 404):
-                    break  # Paar gibt es nicht (oder Host gesperrt: naechster Host)
-                time.sleep(3 * (versuch + 1))
-            except Exception as e:  # noqa: BLE001
-                grund = "Binance " + type(e).__name__
-                time.sleep(1 + versuch)
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=15) as r:
+                roh = json.load(r)
+        except urllib.error.HTTPError as e:
+            grund = f"Binance HTTP {e.code}"
+            if e.code == 400:  # Host antwortet, das Paar gibt es nicht
+                _binance_host_meldet(host, True)
+                return None, grund
+            _binance_host_meldet(host, False)
+            continue
+        except Exception as e:  # noqa: BLE001
+            grund = "Binance " + type(e).__name__
+            _binance_host_meldet(host, False)
+            continue
+        _binance_host_meldet(host, True)
+        punkte = [[int(k[0]) // 86400000] + [float(f"{float(x):.{stellen}g}") for x in k[1:5]] for k in roh]
+        bereinige(symbol, punkte)
+        if len(punkte) < MIN_WOCHEN:
+            return None, f"Binance nur {len(punkte)} Wochen"
+        if time.time() / 86400 - punkte[-1][0] > MAX_ALTER_TAGE:
+            return None, "Binance eingestellt"
+        preis = KRYPTO_PREIS.get(symbol)
+        if preis and not (0.5 < punkte[-1][4] / preis < 2.0):
+            return None, f"Binance-Kurs {punkte[-1][4]} passt nicht zu CoinGecko {preis}"
+        return punkte, "Binance"
     return None, grund
 
 
