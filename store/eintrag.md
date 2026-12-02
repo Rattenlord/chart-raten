@@ -19,7 +19,7 @@ Wähle, was drankommt:
 • S&P 500 und Nasdaq 100 komplett
 • US-Aktien und Tech-Aktien
 • Indizes weltweit
-• Krypto: Bitcoin, Ethereum und rund 200 weitere Coins
+• Krypto: die 200 größten Coins
 • Währungen: bis zu 100 Paare wie EUR/USD oder USD/JPY
 • Edelmetalle: Gold, Silber, Platin, Palladium
 • Rohstoffe: Öl, Gas, Kupfer, Weizen, Kaffee, Kakao und mehr
@@ -31,7 +31,7 @@ So spielst du:
 • Tipps (Jahre, Kategorie, Kurse) kosten Punkte, Serien bringen Bonus
 • Bestenliste mit deinem Rekord je Einstellung
 
-Rund 1.000 Werte. Die Kurse werden jede Woche aufgefrischt und beim Start geladen (ohne Netz spielst du mit dem eingebauten Stand). Ohne Konto, ohne Werbung, ohne Tracking.
+Rund 980 Werte. Die Kurse werden jede Woche aufgefrischt und beim Start geladen (ohne Netz spielst du mit dem eingebauten Stand). Ohne Konto, ohne Werbung, ohne Tracking.
 
 Hinweis: nur zum Spielen, keine Anlageberatung.
 
