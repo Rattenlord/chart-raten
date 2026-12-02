@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+def schluesselDatei = rootProject.file('keystore.properties')
+def schluessel = new Properties()
+if (schluesselDatei.exists()) {
+    schluesselDatei.withInputStream { schluessel.load(it) }
+}
+
+android {
+    namespace = "io.github.rattenlord.chartraten"
+    compileSdk = 36
+    defaultConfig {
+        applicationId "io.github.rattenlord.chartraten"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        release {
+            if (schluesselDatei.exists()) {
+                storeFile file(schluessel['storeFile'])
+                storePassword schluessel['storePassword']
+                keyAlias schluessel['keyAlias']
+                keyPassword schluessel['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (schluesselDatei.exists()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Web-Dateien beim Bau aus dem Elternordner holen
+tasks.register('webKopieren', Copy) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'data.js', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png'
+    }
+    into file('src/main/assets')
+}
+preBuild.dependsOn 'webKopieren'
