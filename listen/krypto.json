@@ -96,12 +96,12 @@
 "Sui"
 ],
 [
-"HBAR-USD",
-"Hedera"
-],
-[
 "BTW-USD",
 "Bitway"
+],
+[
+"HBAR-USD",
+"Hedera"
 ],
 [
 "QNT-USD",
@@ -164,16 +164,16 @@
 "JUST"
 ],
 [
+"VVV-USD",
+"Venice Token"
+],
+[
 "HTX-USD",
 "HTX DAO"
 ],
 [
 "ASTER-USD",
 "Aster"
-],
-[
-"VVV-USD",
-"Venice Token"
 ],
 [
 "SKY-USD",
@@ -208,28 +208,28 @@
 "Ethereum Classic"
 ],
 [
-"PIEVERSE-USD",
-"Pieverse"
-],
-[
 "ARB-USD",
 "Arbitrum"
 ],
 [
-"NIGHT-USD",
-"Midnight"
+"PIEVERSE-USD",
+"Pieverse"
 ],
 [
 "KCS-USD",
 "KuCoin"
 ],
 [
+"JUP-USD",
+"Jupiter"
+],
+[
 "POL-USD",
 "POL (ex-MATIC)"
 ],
 [
-"JUP-USD",
-"Jupiter"
+"NIGHT-USD",
+"Midnight"
 ],
 [
 "GT-USD",
@@ -272,12 +272,12 @@
 "Injective"
 ],
 [
-"RITUAL-USD",
-"Ritual"
-],
-[
 "PI-USD",
 "Pi Network"
+],
+[
+"BDX-USD",
+"Beldex"
 ],
 [
 "XDC-USD",
@@ -290,10 +290,6 @@
 [
 "CAKE-USD",
 "PancakeSwap"
-],
-[
-"BDX-USD",
-"Beldex"
 ],
 [
 "EUTBL-USD",
@@ -332,6 +328,10 @@
 "​​Stable"
 ],
 [
+"RITUAL-USD",
+"Ritual"
+],
+[
 "VET-USD",
 "VeChain"
 ],
@@ -344,16 +344,16 @@
 "Pyth Network"
 ],
 [
-"WLFI-USD",
-"World Liberty Financial"
-],
-[
 "RAY-USD",
 "Raydium"
 ],
 [
 "YLDS-USD",
 "YLDS"
+],
+[
+"WLFI-USD",
+"World Liberty Financial"
 ],
 [
 "APT-USD",
@@ -368,20 +368,20 @@
 "Falcon Finance"
 ],
 [
-"REUSD-USD",
-"Re Protocol reUSD"
-],
-[
 "TIA-USD",
 "Celestia"
 ],
 [
-"OUSG-USD",
-"Ondo Short-Term U.S. Government Bond Fund"
+"REUSD-USD",
+"Re Protocol reUSD"
 ],
 [
 "APEPE-USD",
 "Ape and Pepe"
+],
+[
+"OUSG-USD",
+"Ondo Short-Term U.S. Government Bond Fund"
 ],
 [
 "AERO-USD",
@@ -392,16 +392,16 @@
 "BitTorrent"
 ],
 [
-"BSV-USD",
-"Bitcoin SV"
+"PENGU-USD",
+"Pudgy Penguins"
 ],
 [
 "FET-USD",
 "Artificial Superintelligence Alliance"
 ],
 [
-"PENGU-USD",
-"Pudgy Penguins"
+"BSV-USD",
+"Bitcoin SV"
 ],
 [
 "CRV-USD",
@@ -416,10 +416,6 @@
 "Grass"
 ],
 [
-"KITE-USD",
-"Kite"
-],
-[
 "SUN-USD",
 "Sun Token"
 ],
@@ -428,24 +424,24 @@
 "Spiko Amundi Overnight Swap Fund"
 ],
 [
-"SPX-USD",
-"SPX6900"
+"KITE-USD",
+"Kite"
 ],
 [
-"MON-USD",
-"Monad"
+"SPX-USD",
+"SPX6900"
 ],
 [
 "UB-USD",
 "Unibase"
 ],
 [
-"LUNC-USD",
-"Terra Luna Classic"
-],
-[
 "XTZ-USD",
 "Tezos"
+],
+[
+"LUNC-USD",
+"Terra Luna Classic"
 ],
 [
 "SEI-USD",
@@ -456,28 +452,32 @@
 "Midas Fasanara Global Open"
 ],
 [
-"TRUMP-USD",
-"Official Trump"
-],
-[
 "VIRTUAL-USD",
 "Virtuals Protocol"
-],
-[
-"XPL-USD",
-"Plasma"
 ],
 [
 "GNO-USD",
 "Gnosis"
 ],
 [
-"PC0000031-USD",
-"Tradable NA Rent Financing Platform SSTN"
+"TRUMP-USD",
+"Official Trump"
+],
+[
+"MON-USD",
+"Monad"
+],
+[
+"XPL-USD",
+"Plasma"
 ],
 [
 "OHM-USD",
 "Olympus"
+],
+[
+"PC0000031-USD",
+"Tradable NA Rent Financing Platform SSTN"
 ],
 [
 "STRK-USD",
@@ -492,10 +492,6 @@
 "Pendle"
 ],
 [
-"BEAM-USD",
-"Beam"
-],
-[
 "BP-USD",
 "Backpack"
 ],
@@ -504,24 +500,28 @@
 "Lido DAO"
 ],
 [
-"BTSE-USD",
-"BTSE Token"
+"SENT-USD",
+"Sentient"
+],
+[
+"BEAM-USD",
+"Beam"
 ],
 [
 "BONK-USD",
 "Bonk"
 ],
 [
-"RUNE-USD",
-"THORChain"
-],
-[
-"SENT-USD",
-"Sentient"
+"BTSE-USD",
+"BTSE Token"
 ],
 [
 "USX-USD",
 "USX"
+],
+[
+"RUNE-USD",
+"THORChain"
 ],
 [
 "KAIA-USD",
@@ -552,20 +552,20 @@
 "KOGE"
 ],
 [
-"CFX-USD",
-"Conflux"
-],
-[
 "SOON-USD",
 "SOON"
 ],
 [
-"SHFL-USD",
-"Shuffle"
+"CFX-USD",
+"Conflux"
 ],
 [
 "OP-USD",
 "Optimism"
+],
+[
+"SHFL-USD",
+"Shuffle"
 ],
 [
 "AUSD-USD",
@@ -576,48 +576,44 @@
 "Tradable APAC Diversified Finance Provider SSTN"
 ],
 [
-"ZBCN-USD",
-"Zebec Network"
-],
-[
 "FLOKI-USD",
 "FLOKI"
 ],
 [
-"GOMINING-USD",
-"GoMining Token"
+"ZBCN-USD",
+"Zebec Network"
 ],
 [
 "JASMY-USD",
 "JasmyCoin"
 ],
 [
-"CARDS-USD",
-"Collector Crypt"
-],
-[
-"IOTA-USD",
-"IOTA"
+"GOMINING-USD",
+"GoMining Token"
 ],
 [
 "AR-USD",
 "Arweave"
 ],
 [
-"GEOD-USD",
-"Geodnet"
+"IOTA-USD",
+"IOTA"
 ],
 [
-"CAP-USD",
-"Cap"
+"CARDS-USD",
+"Collector Crypt"
+],
+[
+"VSN-USD",
+"Vision"
 ],
 [
 "NOPAL-USD",
 "Nest BlackOpal LiquidStone II Vault"
 ],
 [
-"VSN-USD",
-"Vision"
+"GEOD-USD",
+"Geodnet"
 ],
 [
 "ENS-USD",
@@ -632,12 +628,20 @@
 "Kamino"
 ],
 [
+"WIF-USD",
+"dogwifhat"
+],
+[
 "ZAMA-USD",
 "Zama"
 ],
 [
-"WIF-USD",
-"dogwifhat"
+"CAP-USD",
+"Cap"
+],
+[
+"THETA-USD",
+"Theta Network"
 ],
 [
 "PC0000097-USD",
@@ -646,10 +650,6 @@
 [
 "CASH-USD",
 "CASH"
-],
-[
-"THETA-USD",
-"Theta Network"
 ],
 [
 "DGAI-USD",
@@ -664,6 +664,10 @@
 "MX"
 ],
 [
+"FLUID-USD",
+"Fluid"
+],
+[
 "JTO-USD",
 "Jito"
 ],
@@ -672,28 +676,24 @@
 "coco"
 ],
 [
-"FLUID-USD",
-"Fluid"
-],
-[
 "JPYSC-USD",
 "JPYSC"
-],
-[
-"EVAA-USD",
-"EVAA Protocol"
 ],
 [
 "TWT-USD",
 "Trust Wallet"
 ],
 [
+"S-USD",
+"Sonic"
+],
+[
 "BORG-USD",
 "SwissBorg"
 ],
 [
-"S-USD",
-"Sonic"
+"EVAA-USD",
+"EVAA Protocol"
 ],
 [
 "Q-USD",
@@ -732,20 +732,16 @@
 "OriginTrail"
 ],
 [
-"NEO-USD",
-"NEO"
+"BAT-USD",
+"Basic Attention"
 ],
 [
 "MANA-USD",
 "Decentraland"
 ],
 [
-"BAT-USD",
-"Basic Attention"
-],
-[
-"BR-USD",
-"Bedrock"
+"NEO-USD",
+"NEO"
 ],
 [
 "USD3-USD",
@@ -756,6 +752,10 @@
 "Vaulta"
 ],
 [
+"BR-USD",
+"Bedrock"
+],
+[
 "PC0000015-USD",
 "Tradable NA Third Party Online Merchant SSTN"
 ],
@@ -764,16 +764,12 @@
 "lium"
 ],
 [
-"SOSO-USD",
-"SoSoValue"
+"CVX-USD",
+"Convex Finance"
 ],
 [
 "RLB-USD",
 "Rollbit Coin"
-],
-[
-"CVX-USD",
-"Convex Finance"
 ],
 [
 "XEC-USD",
@@ -788,6 +784,10 @@
 "Meteora"
 ],
 [
+"SOSO-USD",
+"SoSoValue"
+],
+[
 "PC0000077-USD",
 "Tradable Singapore Fintech SSL"
 ],
@@ -800,32 +800,32 @@
 "BUILDon"
 ],
 [
-"AWE-USD",
-"AWE Network"
-],
-[
 "ANVL-USD",
 "Anvil"
+],
+[
+"AWE-USD",
+"AWE Network"
 ],
 [
 "CHZ-USD",
 "Chiliz"
 ],
 [
-"ULTIMA-USD",
-"Ultima"
-],
-[
-"PROS-USD",
-"Pharos"
-],
-[
-"GLM-USD",
-"Golem"
+"KNTQ-USD",
+"Kinetiq"
 ],
 [
 "USELESS-USD",
 "Useless Coin"
+],
+[
+"ULTIMA-USD",
+"Ultima"
+],
+[
+"GLM-USD",
+"Golem"
 ],
 [
 "GMX-USD",
@@ -836,36 +836,40 @@
 "edgeX"
 ],
 [
-"DBR-USD",
-"deBridge"
+"PROS-USD",
+"Pharos"
 ],
 [
 "AIOZ-USD",
 "AIOZ Network"
 ],
 [
-"KNTQ-USD",
-"Kinetiq"
-],
-[
 "2Z-USD",
 "DoubleZero"
 ],
 [
-"O-USD",
-"o1.exchange"
+"DBR-USD",
+"deBridge"
 ],
 [
 "RAIL-USD",
 "Railgun"
 ],
 [
-"YZY-USD",
-"YZY"
+"CHFAU-USD",
+"AllUnity CHF"
 ],
 [
 "SYRUP-USD",
 "Maple Finance"
+],
+[
+"O-USD",
+"o1.exchange"
+],
+[
+"YZY-USD",
+"YZY"
 ],
 [
 "BC-USD",
@@ -888,10 +892,6 @@
 "Immutable"
 ],
 [
-"GENIUS-USD",
-"Genius"
-],
-[
 "AERO-USD",
 "Aerodrome Finance"
 ],
@@ -904,16 +904,20 @@
 "Ozapay"
 ],
 [
-"PONS-USD",
-"Pons"
+"GENIUS-USD",
+"Genius"
+],
+[
+"QRL-USD",
+"Quantum Resistant Ledger"
 ],
 [
 "PC0000019-USD",
 "Tradable North America PoS Lender SSTN"
 ],
 [
-"QRL-USD",
-"Quantum Resistant Ledger"
+"PONS-USD",
+"Pons"
 ],
 [
 "PROM-USD",
@@ -928,16 +932,24 @@
 "Tradable NA Post-Settlement Legal Financing Receivables"
 ],
 [
-"RSR-USD",
-"Reserve Rights"
-],
-[
 "ACRED-USD",
 "Apollo Diversified Credit Securitize Fund"
 ],
 [
+"RSR-USD",
+"Reserve Rights"
+],
+[
 "ORCA-USD",
 "Orca"
+],
+[
+"ONE-USD",
+"ONEchain"
+],
+[
+"SUPER-USD",
+"SuperVerse"
 ],
 [
 "FEUSD-USD",
@@ -948,28 +960,20 @@
 "NUMA-X"
 ],
 [
-"SUPER-USD",
-"SuperVerse"
-],
-[
-"ONE-USD",
-"ONEchain"
-],
-[
-"ICNT-USD",
-"Impossible Cloud Network Token"
-],
-[
 "PLUME-USD",
 "Plume"
+],
+[
+"NXM-USD",
+"Nexus Mutual"
 ],
 [
 "TRUSD-USD",
 "Tori trUSD"
 ],
 [
-"NXM-USD",
-"Nexus Mutual"
+"ICNT-USD",
+"Impossible Cloud Network Token"
 ],
 [
 "MWC-USD",
@@ -984,12 +988,12 @@
 "Aethir"
 ],
 [
-"PC0000049-USD",
-"Tradable Eu/LatAm PoS Financing SSTL"
-],
-[
 "DIEM-USD",
 "Diem"
+],
+[
+"PC0000049-USD",
+"Tradable Eu/LatAm PoS Financing SSTL"
 ],
 [
 "APE-USD",
@@ -1000,12 +1004,12 @@
 "Horizen"
 ],
 [
-"SN64-USD",
-"Chutes"
-],
-[
 "GALA-USD",
 "GALA"
+],
+[
+"SN64-USD",
+"Chutes"
 ],
 [
 "EGLD-USD",
@@ -1032,64 +1036,68 @@
 "Dog (Bitcoin)"
 ],
 [
-"ZRX-USD",
-"0x Protocol"
-],
-[
 "SAFE-USD",
 "Safe"
 ],
 [
-"ELG-USD",
-"Escoin"
+"ZRX-USD",
+"0x Protocol"
 ],
 [
 "MAG7.SSI-USD",
 "MAG7.ssi"
 ],
 [
-"TAG-USD",
-"TAGGER"
-],
-[
-"GAS-USD",
-"Gas"
+"ELG-USD",
+"Escoin"
 ],
 [
 "FORM-USD",
 "Four"
 ],
 [
-"0G-USD",
-"0G"
+"GAS-USD",
+"Gas"
 ],
 [
-"EARNUSD-USD",
-"Lido EarnUSD"
+"TAG-USD",
+"TAGGER"
+],
+[
+"0G-USD",
+"0G"
 ],
 [
 "GBPSAFO-USD",
 "Spiko Amundi Overnight Swap Fund (GBP)"
 ],
 [
-"PEAQ-USD",
-"peaq"
-],
-[
 "SHX-USD",
 "Stronghold"
+],
+[
+"EARNUSD-USD",
+"Lido EarnUSD"
+],
+[
+"PEAQ-USD",
+"peaq"
 ],
 [
 "W-USD",
 "Wormhole"
 ],
 [
-"ADI-USD",
-"ADI"
-],
-[
 "WAL-USD",
 "Walrus"
+],
+[
+"DYDX-USD",
+"dYdX"
+],
+[
+"ADI-USD",
+"ADI"
 ],
 [
 "PC0000027-USD",
@@ -1100,12 +1108,12 @@
 "Espresso"
 ],
 [
-"DYDX-USD",
-"dYdX"
-],
-[
 "SWOP-USD",
 "Swop"
+],
+[
+"CHEEMS-USD",
+"Cheems Token"
 ],
 [
 "RED-USD",
@@ -1116,20 +1124,12 @@
 "Tradable NA Legal Receivables SSL"
 ],
 [
-"CHEEMS-USD",
-"Cheems Token"
-],
-[
 "PC0016245-USD",
 "NA Capital-as-a-Service SSTN"
 ],
 [
 "TEMPLE-USD",
 "TempleDAO"
-],
-[
-"PYBOBO-USD",
-"Capybobo"
 ],
 [
 "HOT-USD",
@@ -1144,24 +1144,28 @@
 "APEX"
 ],
 [
-"META-USD",
-"MetaDAO"
+"COW-USD",
+"CoW Protocol"
+],
+[
+"PYBOBO-USD",
+"Capybobo"
+],
+[
+"YFI-USD",
+"yearn.finance"
 ],
 [
 "DOLA-USD",
 "DOLA"
 ],
 [
-"FIGHT-USD",
-"FIGHT"
+"META-USD",
+"MetaDAO"
 ],
 [
-"COW-USD",
-"CoW Protocol"
-],
-[
-"YFI-USD",
-"yearn.finance"
+"ORDI-USD",
+"ORDI"
 ],
 [
 "CASHCAT-USD",
@@ -1172,8 +1176,12 @@
 "WEMIX"
 ],
 [
-"ORDI-USD",
-"ORDI"
+"BAN-USD",
+"Comedian"
+],
+[
+"MOOLAH-USD",
+"Moolah"
 ],
 [
 "BRLA-USD",
@@ -1188,32 +1196,28 @@
 "Infinity Gaming"
 ],
 [
-"MOOLAH-USD",
-"Moolah"
-],
-[
-"BAN-USD",
-"Comedian"
-],
-[
-"ACU-USD",
-"Acurast"
-],
-[
 "LPT-USD",
 "Livepeer"
 ],
 [
-"UP-USD",
-"Unitas"
+"MCAT-USD",
+"Marscat Token"
 ],
 [
 "GPS-USD",
 "GoPlus Security"
 ],
 [
-"MCAT-USD",
-"Marscat Token"
+"UP-USD",
+"Unitas"
+],
+[
+"ARKM-USD",
+"Arkham"
+],
+[
+"METAL-USD",
+"Metal Blockchain"
 ],
 [
 "RNT-USD",
@@ -1224,20 +1228,16 @@
 "XPR Network"
 ],
 [
+"ACU-USD",
+"Acurast"
+],
+[
 "NMR-USD",
 "Numeraire"
 ],
 [
-"METAL-USD",
-"Metal Blockchain"
-],
-[
 "AB-USD",
 "AB"
-],
-[
-"ARKM-USD",
-"Arkham"
 ],
 [
 "MGLOBAL-USD",
@@ -1248,8 +1248,20 @@
 "MindWaveDAO"
 ],
 [
+"FIGHT-USD",
+"FIGHT"
+],
+[
+"ALLO-USD",
+"Allora"
+],
+[
 "MTBILL-USD",
 "Midas mTBILL"
+],
+[
+"FOLKS-USD",
+"FOLKS"
 ],
 [
 "MELANIA-USD",
@@ -1260,52 +1272,56 @@
 "Prize Protocol"
 ],
 [
-"ALLO-USD",
-"Allora"
-],
-[
-"FOLKS-USD",
-"FOLKS"
-],
-[
 "VENOM-USD",
 "Venom"
-],
-[
-"VELO-USD",
-"Velo"
 ],
 [
 "WIN-USD",
 "WINkLink"
 ],
 [
-"ZETA-USD",
-"ZetaChain"
+"NCX-USD",
+"NovaChargeX Coin"
+],
+[
+"VELO-USD",
+"Velo"
+],
+[
+"MEME-USD",
+"Memecoin"
 ],
 [
 "SFTMX-USD",
 "BeethovenX sFTMX"
 ],
 [
+"ZETA-USD",
+"ZetaChain"
+],
+[
 "UMXM-USD",
 "Manadia"
-],
-[
-"MAGMA-USD",
-"Magma Finance"
-],
-[
-"TFUEL-USD",
-"Theta Fuel"
 ],
 [
 "FIUSD-USD",
 "Sygnum FIUSD Liquidity Fund"
 ],
 [
-"ZANO-USD",
-"Zano"
+"DGB-USD",
+"DigiByte"
+],
+[
+"MAGMA-USD",
+"Magma Finance"
+],
+[
+"KSM-USD",
+"Kusama"
+],
+[
+"TFUEL-USD",
+"Theta Fuel"
 ],
 [
 "BANANAS31-USD",
@@ -1316,36 +1332,24 @@
 "MEET48"
 ],
 [
-"KSM-USD",
-"Kusama"
-],
-[
-"NCX-USD",
-"NovaChargeX Coin"
-],
-[
-"DGB-USD",
-"DigiByte"
-],
-[
 "UNT-USD",
 "UnityWallet Token"
 ],
 [
-"BABY-USD",
-"Babylon"
+"ZANO-USD",
+"Zano"
 ],
 [
 "BABYDOGE-USD",
 "Baby Doge Coin"
 ],
 [
-"SPK-USD",
-"Spark"
+"BABY-USD",
+"Babylon"
 ],
 [
-"VELVET-USD",
-"Velvet"
+"SPK-USD",
+"Spark"
 ],
 [
 "牛来-USD",
@@ -1356,10 +1360,6 @@
 "Flying Tulip"
 ],
 [
-"AIOT-USD",
-"OKZOO"
-],
-[
 "PURR-USD",
 "Purr"
 ],
@@ -1368,36 +1368,56 @@
 "Qubic"
 ],
 [
-"EBTC-USD",
-"eBTC"
-],
-[
 "AIAT-USD",
 "AI Analysis Token"
+],
+[
+"EBTC-USD",
+"eBTC"
 ],
 [
 "PC-USD",
 "Pentagon Chain"
 ],
 [
-"MEGA-USD",
-"MegaETH"
+"AIOT-USD",
+"OKZOO"
 ],
 [
-"GAL-USD",
-"GAL (migrated to Gravity - G)"
+"MEGA-USD",
+"MegaETH"
 ],
 [
 "FONQ-USD",
 "FONQ"
 ],
 [
-"SUSHI-USD",
-"Sushi"
+"GAL-USD",
+"GAL (migrated to Gravity - G)"
 ],
 [
 "SXT-USD",
 "Space and Time"
+],
+[
+"SUSHI-USD",
+"Sushi"
+],
+[
+"VELVET-USD",
+"Velvet"
+],
+[
+"LINEA-USD",
+"Linea"
+],
+[
+"VTHO-USD",
+"VeThor"
+],
+[
+"SPACE-USD",
+"Spacecoin"
 ],
 [
 "OMI-USD",
@@ -1408,144 +1428,128 @@
 "Threshold Network"
 ],
 [
-"LINEA-USD",
-"Linea"
-],
-[
 "MSUSD-USD",
 "Main Street USD"
-],
-[
-"VTHO-USD",
-"VeThor"
-],
-[
-"ARIA-USD",
-"Aria.AI"
 ],
 [
 "NXPC-USD",
 "Nexpace"
 ],
 [
+"ARIA-USD",
+"Aria.AI"
+],
+[
 "HNT-USD",
 "Helium"
-],
-[
-"SPACE-USD",
-"Spacecoin"
-],
-[
-"ALEO-USD",
-"ALEO"
-],
-[
-"POD-USD",
-"Dolphin"
-],
-[
-"ARIAX-USD",
-"ARIA NETWORK"
 ],
 [
 "IO-USD",
 "io.net"
 ],
 [
+"ARIAX-USD",
+"ARIA NETWORK"
+],
+[
 "AMP-USD",
 "Amp"
 ],
 [
-"ORE-USD",
-"ORE"
+"ALEO-USD",
+"ALEO"
 ],
 [
 "ARMUSDCS-USD",
 "Wintermute USDC Select"
 ],
 [
+"ZIG-USD",
+"ZIG Finance"
+],
+[
 "FXNW-USD",
 "FastX Network Token"
-],
-[
-"ZCHF-USD",
-"Frankencoin"
-],
-[
-"CHFAU-USD",
-"AllUnity CHF"
 ],
 [
 "CKB-USD",
 "Nervos Network"
 ],
 [
-"VANTA-USD",
-"Vanta Network"
+"ZCHF-USD",
+"Frankencoin"
 ],
 [
 "NOXO-USD",
 "NOXO"
 ],
 [
-"MHORSE-USD",
-"MEME HORSE"
+"VANTA-USD",
+"Vanta Network"
 ],
 [
 "XVS-USD",
 "Venus"
 ],
 [
-"AXL-USD",
-"Axelar"
+"TURBO-USD",
+"Turbo"
+],
+[
+"MHORSE-USD",
+"MEME HORSE"
+],
+[
+"ORE-USD",
+"ORE"
 ],
 [
 "DEXE-USD",
 "DeXe"
 ],
 [
-"DODO-USD",
-"DODO"
+"AXL-USD",
+"Axelar"
 ],
 [
-"STONK-USD",
-"STONK"
-],
-[
-"ZIG-USD",
-"ZIG Finance"
-],
-[
-"TURBO-USD",
-"Turbo"
-],
-[
-"USN-USD",
-"Noon USN"
+"XTEN-USD",
+"Extended"
 ],
 [
 "JELLYJELLY-USD",
 "Jelly-My-Jelly"
 ],
 [
+"USN-USD",
+"Noon USN"
+],
+[
 "OPG-USD",
 "OpenGradient"
+],
+[
+"DODO-USD",
+"DODO"
 ],
 [
 "JUPUSD-USD",
 "JupUSD"
 ],
 [
-"ARX-USD",
-"Arcium"
-],
-[
-"MERL-USD",
-"Merlin Chain"
+"STONK-USD",
+"STONK"
 ],
 [
 "ASTR-USD",
 "Astar"
+],
+[
+"ARX-USD",
+"Arcium"
+],
+[
+"KAITO-USD",
+"KAITO"
 ],
 [
 "LISTA-USD",
@@ -1556,48 +1560,48 @@
 "Tellor Tributes"
 ],
 [
-"KAITO-USD",
-"KAITO"
-],
-[
-"MSUSD-USD",
-"Metronome Synth USD"
-],
-[
-"XTEN-USD",
-"Extended"
-],
-[
-"XNO-USD",
-"Nano"
+"MERL-USD",
+"Merlin Chain"
 ],
 [
 "MBG-USD",
 "MBG By Multibank Group"
 ],
 [
-"ENJ-USD",
-"Enjin Coin"
+"MSUSD-USD",
+"Metronome Synth USD"
 ],
 [
-"EDU-USD",
-"Open Campus"
+"ENJ-USD",
+"Enjin Coin"
 ],
 [
 "SPLD-USD",
 "Splendor"
 ],
 [
-"PC0000089-USD",
-"Tradable LatAm Residential SSTL"
+"XUSD-USD",
+"StraitsX XUSD"
 ],
 [
 "DUSK-USD",
 "DUSK"
 ],
 [
+"PC0000089-USD",
+"Tradable LatAm Residential SSTL"
+],
+[
+"XNO-USD",
+"Nano"
+],
+[
 "PATHUSD-USD",
 "pathUSD"
+],
+[
+"MARSCOIN-USD",
+"MarsCoin"
 ],
 [
 "SB-USD",
@@ -1608,6 +1612,10 @@
 "EXOD"
 ],
 [
+"EDU-USD",
+"Open Campus"
+],
+[
 "OPCODE-USD",
 "Opcode"
 ],
@@ -1616,31 +1624,23 @@
 "Main Street Yield"
 ],
 [
-"HOLO-USD",
-"Holoworld"
+"CELO-USD",
+"Celo"
 ],
 [
-"VEREM-USD",
-"Verified Emeralds"
+"HOLO-USD",
+"Holoworld"
 ],
 [
 "MNGO-USD",
 "Mango"
 ],
 [
-"CELO-USD",
-"Celo"
-],
-[
 "HDX-USD",
 "Hydration"
 ],
 [
-"MARSCOIN-USD",
-"MarsCoin"
-],
-[
-"ROSE-USD",
-"Oasis"
+"BOME-USD",
+"BOOK OF MEME"
 ]
 ]

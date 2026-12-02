@@ -30,6 +30,7 @@ UA = "Mozilla/5.0 (compatible; chart-raten-datenholer/2.0; +https://github.com/R
 MIN_WOCHEN = 30
 MAX_PARALLEL = 8
 MIN_ANTEIL = 0.8
+BINANCE_HOSTS = ["api.binance.com", "data-api.binance.vision"]  # zweiter Host, falls der erste (z. B. aus GitHub Actions) gesperrt ist
 MAX_ALTER_TAGE = 45  # ein Wert, dessen letzte Kerze aelter ist, ist eingestellt
 
 # Anzeigereihenfolge im Spiel
@@ -271,6 +272,9 @@ KEIN_COIN = re.compile(r"xstock|tokenized|\bgold\b|\bsilver\b|coinvertible|jpy c
                        r"^usa?t$|^a7a5$|\(ondo", re.I)
 
 
+KRYPTO_PREIS = {}  # aktueller CoinGecko-Kurs je Symbol, Plausibilitaetsprobe fuer die Zweitquellen
+
+
 def krypto_kandidaten():
     aus = []
     for seite in (1, 2):
@@ -286,6 +290,7 @@ def krypto_kandidaten():
         if STABIL_NAME.search(name) and (0.97 < preis < 1.03 or re.search(r"wrapped|staked|staking|bridged|peg", name, re.I)):
             continue
         erg.append((sym.upper() + "-USD", name))
+        KRYPTO_PREIS[sym.upper() + "-USD"] = preis
     return erg
 
 
@@ -380,6 +385,40 @@ def holen(symbol, stellen=4):
     return None, grund
 
 
+def binance(symbol, stellen=4):
+    """Zweitquelle fuer Krypto: woechentliche Spot-Kerzen <COIN>USDT von Binance (kein Schluessel).
+    Liefert (punkte, grund). Weicht der letzte Schluss um mehr als Faktor 2 vom CoinGecko-Kurs ab,
+    gilt das Paar als anderer Coin gleichen Kuerzels und wird verworfen."""
+    basis = symbol[:-4]
+    grund = "?"
+    for host in BINANCE_HOSTS:
+        url = f"https://{host}/api/v3/klines?symbol={urllib.parse.quote(basis)}USDT&interval=1w&limit=530"
+        for versuch in range(3):
+            time.sleep(0.15)
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=25) as r:
+                    roh = json.load(r)
+                punkte = [[int(k[0]) // 86400000] + [float(f"{float(x):.{stellen}g}") for x in k[1:5]] for k in roh]
+                bereinige(symbol, punkte)
+                if len(punkte) < MIN_WOCHEN:
+                    return None, f"Binance nur {len(punkte)} Wochen"
+                if time.time() / 86400 - punkte[-1][0] > MAX_ALTER_TAGE:
+                    return None, "Binance eingestellt"
+                preis = KRYPTO_PREIS.get(symbol)
+                if preis and not (0.5 < punkte[-1][4] / preis < 2.0):
+                    return None, f"Binance-Kurs {punkte[-1][4]} passt nicht zu CoinGecko {preis}"
+                return punkte, "Binance"
+            except urllib.error.HTTPError as e:
+                grund = f"Binance HTTP {e.code}"
+                if e.code in (400, 404):
+                    break  # Paar gibt es nicht (oder Host gesperrt: naechster Host)
+                time.sleep(3 * (versuch + 1))
+            except Exception as e:  # noqa: BLE001
+                grund = "Binance " + type(e).__name__
+                time.sleep(1 + versuch)
+    return None, grund
+
+
 def passt_zu_coin(coin, yahoo):
     """Yahoo vergibt Kuerzel mehrfach; die Namen muessen sich zumindest beruehren."""
     y = norm(yahoo)
@@ -405,7 +444,14 @@ def main():
     for strom in (sys.stdout, sys.stderr):
         strom.reconfigure(encoding="utf-8", errors="replace")  # Windows-Konsole kennt kein UTF-8 von Haus aus
     start = time.time()
-    namen, kategorien, schluessel, nur_krypto = {}, {}, {}, {}
+    nur_kats = set(REIHENFOLGE)
+    if "--nur" in sys.argv:
+        slug = sys.argv[sys.argv.index("--nur") + 1]
+        nur_kats = {k for k, v in SLUGS.items() if v == slug}
+        if not nur_kats:
+            print(f"Unbekannter Slug {slug}; erlaubt: {', '.join(SLUGS.values())}", file=sys.stderr)
+            return 1
+    namen, kategorien, schluessel = {}, {}, {}
     for kat, eintraege in KATEGORIEN.items():
         for sym, name in eintraege.items():
             namen.setdefault(sym, name)
@@ -413,10 +459,12 @@ def main():
             if kat in AKTIEN_KATEGORIEN:
                 schluessel.setdefault(norm(re.sub(r"\(.*?\)", "", name)), sym)
 
-    aktie_zusammenfuehren("S&P 500", mit_fallback("sp500", sp500, 400), namen, kategorien, schluessel)
-    aktie_zusammenfuehren("Nasdaq 100", mit_fallback("nasdaq100", nasdaq100, 80), namen, kategorien, schluessel)
+    if "S&P 500" in nur_kats:
+        aktie_zusammenfuehren("S&P 500", mit_fallback("sp500", sp500, 400), namen, kategorien, schluessel)
+    if "Nasdaq 100" in nur_kats:
+        aktie_zusammenfuehren("Nasdaq 100", mit_fallback("nasdaq100", nasdaq100, 80), namen, kategorien, schluessel)
 
-    krypto = mit_fallback("krypto", krypto_kandidaten, 150)
+    krypto = mit_fallback("krypto", krypto_kandidaten, 150) if "Krypto" in nur_kats else []
     coinname = {}
     for sym, name in krypto:
         if sym not in namen:
@@ -427,13 +475,17 @@ def main():
         coinname[sym] = name
     krypto_reihenfolge = [s for s, _ in krypto]
 
-    paare = waehrungspaare()
+    paare = waehrungspaare() if "Währungen" in nur_kats else []
     for sym, name in paare:
         namen[sym] = name
         kategorien[sym] = ["Währungen"]
     waehr_reihenfolge = [s for s, _ in paare]
     waehr_set = set(waehr_reihenfolge)
 
+    if nur_kats != set(REIHENFOLGE):
+        for sym in list(namen):
+            if not nur_kats & set(kategorien[sym]):
+                del namen[sym]
     auftraege = list(namen)
     print(f"{len(auftraege)} Symbole werden geholt (max. {MAX_PARALLEL} gleichzeitig)", flush=True)
 
@@ -452,6 +504,27 @@ def main():
         else:
             fehlend[sym] = info
 
+    # Zweitquelle Binance fuer Coins, die Yahoo nicht (richtig) kennt; nur bis die Top 200 voll sind
+    quellen = {s: "Yahoo" for s in ergebnis}
+    ersetzt = []
+    if krypto_reihenfolge and "Krypto" in nur_kats:
+        gefuellt = 0
+        for sym in krypto_reihenfolge:
+            if gefuellt >= 200:
+                break
+            if sym not in ergebnis:
+                punkte, info = binance(sym)
+                if punkte:
+                    ergebnis[sym] = punkte
+                    quellen[sym] = "Binance"
+                    ersetzt.append(sym)
+                    fehlend.pop(sym, None)
+                else:
+                    fehlend[sym] = fehlend.get(sym, "") + " / " + info
+            if sym in ergebnis:
+                gefuellt += 1
+        print(f"Krypto-Zweitquelle Binance: {len(ersetzt)} Coins ergaenzt: " + ", ".join(s[:-4] for s in ersetzt), flush=True)
+
     # Obergrenzen: Krypto 200 (nach Marktkapitalisierung), Waehrungen 100 (nach Wichtigkeit)
     def kappen(reihenfolge, kat, grenze):
         vorhanden = [s for s in reihenfolge if s in ergebnis and kat in kategorien[s]]
@@ -468,6 +541,9 @@ def main():
             kats = sorted(kategorien[sym], key=lambda k: REIHENFOLGE.index(k) if k in REIHENFOLGE else 99)
             werte.append({"kategorien": kats, "symbol": sym, "name": namen[sym], "punkte": ergebnis[sym]})
 
+    if nur_kats != set(REIHENFOLGE):
+        werte = mit_vorhandenen_mischen(werte, nur_kats)
+
     # Schutz gegen stilles Schrumpfen
     alt = bisherige_anzahl()
     neu = {k: sum(1 for w in werte if k in w["kategorien"]) for k in REIHENFOLGE}
@@ -483,13 +559,44 @@ def main():
             print(f"Fehlend ({len(fehlend)}): " + ", ".join(f"{s} [{g}]" for s, g in list(fehlend.items())[:60]), file=sys.stderr)
             return 2
 
-    schreiben(werte)
+    schreiben(werte, None if nur_kats == set(REIHENFOLGE) else nur_kats)
     dauer = time.time() - start
-    print(f"{len(werte)} von {len(auftraege)} Werten geholt in {dauer:.0f} s.")
+    print(f"{len(ergebnis)} von {len(auftraege)} Werten geholt in {dauer:.0f} s.")
     for k in REIHENFOLGE:
         print(f"  {k}: {neu[k]}")
     print(f"Fehlend ({len(fehlend)}): " + ", ".join(f"{s} [{g}]" for s, g in fehlend.items()))
     return 0
+
+
+def mit_vorhandenen_mischen(neu, nur_kats):
+    """Bei --nur: die Kategorien ausserhalb der Auswahl bleiben aus den vorhandenen data/*.js erhalten."""
+    alt, bekannt = [], {w["symbol"]: w for w in neu}
+    gesehen = set()
+    for datei in sorted(os.listdir(DATA)):
+        if not datei.endswith(".js") or datei == "index.js":
+            continue
+        text = open(os.path.join(DATA, datei), encoding="utf-8").read()
+        for w in json.loads(text.split("]=", 1)[1].rstrip().rstrip(";"))["werte"]:
+            if w["symbol"] in gesehen:
+                continue
+            gesehen.add(w["symbol"])
+            rest = [k for k in w["kategorien"] if k not in nur_kats]
+            if not rest:
+                continue
+            if w["symbol"] in bekannt:
+                bekannt[w["symbol"]]["kategorien"] = sorted(set(rest) | set(bekannt[w["symbol"]]["kategorien"]), key=REIHENFOLGE.index)
+            else:
+                w["kategorien"] = rest
+                alt.append(w)
+    gemischt = alt + neu
+    pfad = os.path.join(DATA, "index.js")
+    try:  # Reihenfolge des bisherigen Index beibehalten, damit andere Dateien unveraendert bleiben
+        with open(pfad, encoding="utf-8") as f:
+            reihe = {n["symbol"]: i for i, n in enumerate(json.loads(f.read().split("=", 1)[1].rstrip().rstrip(";"))["namen"])}
+        gemischt.sort(key=lambda w: reihe.get(w["symbol"], 10 ** 9))
+    except Exception:  # noqa: BLE001
+        pass
+    return gemischt
 
 
 def bisherige_anzahl():
@@ -504,7 +611,8 @@ def bisherige_anzahl():
         return None
 
 
-def schreiben(werte):
+def schreiben(werte, nur_kats=None):
+    """Mit nur_kats (Schalter --nur) werden nur diese Kategoriedateien neu geschrieben und nichts geloescht."""
     os.makedirs(DATA, exist_ok=True)
     stand = time.strftime("%d.%m.%Y")
     kats = []
@@ -514,6 +622,9 @@ def schreiben(werte):
         if not teil:
             continue
         slug = SLUGS[k]
+        if nur_kats is not None and k not in nur_kats:
+            kats.append({"name": k, "slug": slug, "anzahl": len(teil)})
+            continue
         with open(os.path.join(DATA, slug + ".js"), "w", encoding="utf-8", newline="\n") as f:
             f.write('window.CHART_TEILE=window.CHART_TEILE||{};window.CHART_TEILE["%s"]=' % slug)
             json.dump({"name": k, "werte": teil}, f, ensure_ascii=False, separators=(",", ":"))
@@ -527,7 +638,7 @@ def schreiben(werte):
         json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")
     for datei in os.listdir(DATA):
-        if datei.endswith(".js") and datei != "index.js" and datei not in geschrieben:
+        if nur_kats is None and datei.endswith(".js") and datei != "index.js" and datei not in geschrieben:
             os.remove(os.path.join(DATA, datei))
 
 
