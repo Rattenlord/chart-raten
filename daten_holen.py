@@ -34,12 +34,14 @@ BINANCE_HOSTS = ["api.binance.com", "data-api.binance.vision"]  # zweiter Host, 
 MAX_ALTER_TAGE = 45  # ein Wert, dessen letzte Kerze aelter ist, ist eingestellt
 
 # Anzeigereihenfolge im Spiel
-REIHENFOLGE = ["Indizes", "DAX 40", "MDAX", "Euro Stoxx 50", "S&P 500", "Nasdaq 100", "US-Aktien", "Tech-Aktien",
-               "Krypto", "Währungen", "Edelmetalle", "Rohstoffe"]
+REIHENFOLGE = ["Nasdaq 100", "S&P 500", "DAX 40", "Krypto", "Dow Jones 30", "MDAX", "Euro Stoxx 50", "Tech-Aktien",
+               "Indizes", "Edelmetalle", "Rohstoffe", "Währungspaare"]
 SLUGS = {"Indizes": "indizes", "DAX 40": "dax-40", "MDAX": "mdax", "Euro Stoxx 50": "euro-stoxx-50",
-         "S&P 500": "sp-500", "Nasdaq 100": "nasdaq-100", "US-Aktien": "us-aktien", "Tech-Aktien": "tech-aktien",
-         "Krypto": "krypto", "Währungen": "waehrungen", "Edelmetalle": "edelmetalle", "Rohstoffe": "rohstoffe"}
-AKTIEN_KATEGORIEN = {"DAX 40", "MDAX", "Euro Stoxx 50", "S&P 500", "Nasdaq 100", "US-Aktien", "Tech-Aktien"}
+         "S&P 500": "sp-500", "Nasdaq 100": "nasdaq-100", "Dow Jones 30": "dow-jones-30", "Tech-Aktien": "tech-aktien",
+         "Krypto": "krypto", "Währungspaare": "waehrungen", "Edelmetalle": "edelmetalle", "Rohstoffe": "rohstoffe"}
+# Umbenannte Kategorien: der Schutz gegen Schrumpfen vergleicht unter dem neuen Namen
+ALTE_NAMEN = {"Währungen": "Währungspaare"}
+AKTIEN_KATEGORIEN = {"DAX 40", "MDAX", "Euro Stoxx 50", "S&P 500", "Nasdaq 100", "Dow Jones 30", "Tech-Aktien"}
 
 KATEGORIEN = {
     "DAX 40": {
@@ -55,16 +57,6 @@ KATEGORIEN = {
         "SAP.DE": "SAP", "SRT3.DE": "Sartorius", "SIE.DE": "Siemens", "ENR.DE": "Siemens Energy",
         "SHL.DE": "Siemens Healthineers", "SY1.DE": "Symrise", "VOW3.DE": "Volkswagen",
         "VNA.DE": "Vonovia", "ZAL.DE": "Zalando", "G1A.DE": "GEA Group",
-    },
-    "US-Aktien": {
-        "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "AMZN": "Amazon",
-        "GOOGL": "Alphabet (Google)", "META": "Meta (Facebook)", "TSLA": "Tesla",
-        "BRK-B": "Berkshire Hathaway", "JPM": "JPMorgan Chase", "V": "Visa",
-        "MA": "Mastercard", "KO": "Coca-Cola", "PEP": "PepsiCo", "MCD": "McDonald's",
-        "DIS": "Disney", "NKE": "Nike", "INTC": "Intel", "AMD": "AMD", "NFLX": "Netflix",
-        "WMT": "Walmart", "XOM": "ExxonMobil", "PFE": "Pfizer", "JNJ": "Johnson & Johnson",
-        "BA": "Boeing", "IBM": "IBM", "ORCL": "Oracle", "CSCO": "Cisco", "GS": "Goldman Sachs",
-        "PYPL": "PayPal", "UBER": "Uber", "SBUX": "Starbucks", "GME": "GameStop",
     },
     "MDAX": {
         "AIXA.DE": "Aixtron", "BOSS.DE": "Hugo Boss", "DUE.DE": "Dürr", "EVK.DE": "Evonik",
@@ -110,9 +102,21 @@ KATEGORIEN = {
         "^N225": "Nikkei 225", "^FTSE": "FTSE 100", "^FCHI": "CAC 40",
         "^STOXX50E": "Euro Stoxx 50", "^HSI": "Hang Seng", "^SSMI": "SMI",
         "^MDAXI": "MDAX", "000001.SS": "Shanghai Composite",
+        "^TECDAX": "TecDAX", "^SDAXI": "SDAX", "^ATX": "ATX", "^BFX": "BEL 20", "^AEX": "AEX",
+        "^IBEX": "IBEX 35", "FTSEMIB.MI": "FTSE MIB", "^OMX": "OMX Stockholm 30", "OBX.OL": "OBX Oslo",
+        "PSI20.LS": "PSI", "^BVSP": "Bovespa", "^MXX": "IPC Mexiko", "^GSPTSE": "TSX Kanada",
+        "^AXJO": "ASX 200", "^NZ50": "NZX 50", "^KS11": "KOSPI", "^TWII": "Taiex", "^BSESN": "Sensex",
+        "^NSEI": "Nifty 50", "^JKSE": "Jakarta Composite", "^KLSE": "FTSE Malaysia KLCI",
+        "^STI": "Straits Times", "^TA125.TA": "TA-125", "^RUT": "Russell 2000", "^NDX": "Nasdaq 100",
+        "^SOX": "Philadelphia Semiconductor", "^VIX": "VIX", "XU100.IS": "BIST 100",
+        "^STOXX": "STOXX Europe 600", "^N100": "Euronext 100", "^HSCE": "Hang Seng China Enterprises",
+        "399001.SZ": "Shenzhen Component", "^DJT": "Dow Jones Transport", "^DJU": "Dow Jones Utilities",
+        "^NYA": "NYSE Composite", "^W5000": "Wilshire 5000", "^FTMC": "FTSE 250", "^J203.JO": "JSE All Share",
     },
     "Edelmetalle": {
         "GC=F": "Gold", "SI=F": "Silber", "PL=F": "Platin", "PA=F": "Palladium",
+        "4GLD.DE": "Gold in Euro (Xetra-Gold)", "GDX": "Goldminen (ETF)", "GDXJ": "Kleine Goldminen (ETF)",
+        "SIL": "Silberminen (ETF)", "SILJ": "Kleine Silberminen (ETF)", "PPLT": "Platin (ETF)",
     },
     # Alles, was Yahoo als physischen Future (=F) liefert. Mikro-, Mini- und Finanzkontrakte
     # (Zinsen, Indizes, Devisen) gehoeren nicht hierher, ETFs und Minenaktien ebenso nicht.
@@ -124,6 +128,10 @@ KATEGORIEN = {
         "KC=F": "Kaffee", "CC=F": "Kakao", "SB=F": "Zucker", "CT=F": "Baumwolle", "OJ=F": "Orangensaft",
         "LE=F": "Lebendrind", "GF=F": "Mastrind", "HE=F": "Magerschwein",
         "DC=F": "Milch", "GNF=F": "Magermilchpulver", "CB=F": "Butter", "EH=F": "Ethanol",
+        "GDK=F": "Milch Klasse IV", "CSC=F": "Käse", "TTF=F": "Erdgas TTF (Europa)", "NBP=F": "Erdgas UK (NBP)",
+        # Ohne Future bei Yahoo: ETC oder ETF als Stellvertreter
+        "NICK.L": "Nickel", "ZINC.L": "Zink", "URA": "Uran (ETF)", "LIT": "Lithium (ETF)",
+        "REMX": "Seltene Erden (ETF)", "WOOD": "Holz und Forst (ETF)",
     },
     "Krypto": {
         "BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana", "XRP-USD": "XRP",
@@ -234,6 +242,21 @@ def wiki_tabelle(seite, symbolspalte_regex):
             continue
         sym = m.group(1).strip().replace(".", "-").upper()
         aus.append((sym, kurzname(zellen[1])))
+    return aus
+
+
+def dj30():
+    roh = web_text("https://en.wikipedia.org/w/index.php?title=List_of_Dow_Jones_Industrial_Average_companies&action=raw")
+    tab = roh[roh.index('id="constituents"'):]
+    tab = tab[:tab.index("\n|}")]
+    aus = []
+    for z in tab.split("\n|-")[1:]:
+        zeilen = [re.sub(r"^\|\s*", "", x.strip()) for x in z.strip("\n").split("\n") if x.startswith("|")]
+        if len(zeilen) < 3:
+            continue
+        m = re.search(r"\{\{[A-Za-z]+ link\|([A-Za-z.\-]{1,6})\}\}", zeilen[2])
+        if m:
+            aus.append((m.group(1).upper().replace(".", "-"), kurzname(re.sub(r"<br\s*/?>.*", "", zeilen[0]))))
     return aus
 
 
@@ -596,6 +619,8 @@ def main():
         aktie_zusammenfuehren("S&P 500", mit_fallback("sp500", sp500, 400), namen, kategorien, schluessel)
     if "Nasdaq 100" in nur_kats:
         aktie_zusammenfuehren("Nasdaq 100", mit_fallback("nasdaq100", nasdaq100, 80), namen, kategorien, schluessel)
+    if "Dow Jones 30" in nur_kats:
+        aktie_zusammenfuehren("Dow Jones 30", mit_fallback("dj30", dj30, 28), namen, kategorien, schluessel)
 
     krypto = mit_fallback("krypto", krypto_kandidaten, 150) if "Krypto" in nur_kats else []
     coinname = {}
@@ -608,10 +633,10 @@ def main():
         coinname[sym] = name
     krypto_reihenfolge = list(dict.fromkeys(s for s, _ in krypto))  # ohne Doppelte, sonst zaehlt die Top-200-Grenze einen Coin zweimal
 
-    paare = waehrungspaare() if "Währungen" in nur_kats else []
+    paare = waehrungspaare() if "Währungspaare" in nur_kats else []
     for sym, name in paare:
         namen[sym] = name
-        kategorien[sym] = ["Währungen"]
+        kategorien[sym] = ["Währungspaare"]
     waehr_reihenfolge = [s for s, _ in paare]
     waehr_set = set(waehr_reihenfolge)
 
@@ -674,7 +699,7 @@ def main():
             if not kategorien[s]:
                 del ergebnis[s]
     kappen(krypto_reihenfolge, "Krypto", 200)
-    kappen(waehr_reihenfolge, "Währungen", WAEHRUNGS_ZIEL)
+    kappen(waehr_reihenfolge, "Währungspaare", WAEHRUNGS_ZIEL)
 
     werte = []
     for sym in auftraege:
@@ -721,7 +746,8 @@ def mit_vorhandenen_mischen(neu, nur_kats):
             if w["symbol"] in gesehen:
                 continue
             gesehen.add(w["symbol"])
-            rest = [k for k in w["kategorien"] if k not in nur_kats]
+            rest = [ALTE_NAMEN.get(k, k) for k in w["kategorien"]]
+            rest = [k for k in rest if k in REIHENFOLGE and k not in nur_kats]
             if not rest:
                 continue
             if w["symbol"] in bekannt:
@@ -747,7 +773,9 @@ def bisherige_anzahl():
     try:
         with open(pfad, encoding="utf-8") as f:
             idx = json.loads(f.read().split("=", 1)[1].rstrip().rstrip(";"))
-        return {"gesamt": len(idx["namen"]), "kategorien": {k["name"]: k["anzahl"] for k in idx["kategorien"]}}
+        kats = {ALTE_NAMEN.get(k["name"], k["name"]): k["anzahl"] for k in idx["kategorien"]}
+        weg = sum(n for k, n in kats.items() if k not in REIHENFOLGE)  # entfernte Kategorie zaehlt nicht als Schwund
+        return {"gesamt": len(idx["namen"]) - weg, "kategorien": {k: n for k, n in kats.items() if k in REIHENFOLGE}}
     except Exception:  # noqa: BLE001
         return None
 

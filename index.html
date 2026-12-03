@@ -40,7 +40,7 @@
   .hilfen button:disabled { opacity:.4; cursor:default; }
   table { width:100%; border-collapse:collapse; font-size:15px; }
   td { padding:6px 4px; border-bottom:1px solid var(--rand); }
-  .versteckt { display:none; }
+  .versteckt { display:none !important; }
   .kerzenwahl { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; }
   .kerzenwahl button { padding:6px 4px 8px; border:2px solid var(--rand); border-radius:10px; background:#222b35; color:var(--leise); cursor:pointer; font-size:14px; touch-action:manipulation; }
   .kerzenwahl button canvas { height:170px; }
@@ -70,25 +70,42 @@
   #toasts { position:fixed; left:0; right:0; bottom:16px; display:flex; flex-direction:column; align-items:center; gap:6px; z-index:60; pointer-events:none; }
   .toast { background:var(--karte); border:1px solid var(--akzent); border-radius:10px; padding:10px 16px; }
   .chip:disabled { cursor:default; }
+  a.chip { text-decoration:none; display:inline-block; }
+  .profilleiste { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; background:var(--karte); border:1px solid var(--rand); border-radius:12px; cursor:pointer; font-size:15px; }
+  .profilleiste .name { font-weight:700; font-size:17px; }
+  .profilleiste .auf { color:var(--gruen); } .profilleiste .ab { color:var(--rot); }
+  .menuh1 { font-size:22px; margin:16px 0 6px; }
+  .zeile { display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px; margin-top:8px; border:1px solid var(--rand); border-radius:12px; background:var(--karte); color:var(--text); font-size:17px; cursor:pointer; text-align:left; touch-action:manipulation; }
+  .zeile:hover:not(:disabled) { border-color:var(--akzent); }
+  .zeile:disabled { opacity:.6; cursor:default; }
+  .zeile .ico { width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; font-size:28px; }
+  .zeile .ico svg { width:40px; height:28px; border-radius:4px; }
+  .zeile .ico svg.rund { width:36px; height:36px; border-radius:50%; }
+  .zeile .txt { flex:1; } .zeile .txt small { display:block; color:var(--leise); font-size:13px; margin-top:2px; }
+  .zeile .zahl { color:var(--leise); font-size:14px; }
+  .zeile.daily { border-color:#d4a017; background:linear-gradient(90deg,rgba(212,160,23,.18),var(--karte)); }
+  details.klapp { margin-top:10px; }
+  details.klapp > summary { cursor:pointer; padding:10px 14px; color:var(--leise); font-weight:600; list-style:none; border:1px dashed var(--rand); border-radius:12px; }
+  details.klapp > summary::-webkit-details-marker { display:none; }
+  details.klapp[open] > summary { color:var(--text); }
+  .einst h3 { margin-top:14px; }
+  .endknoepfe { margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; }
+  .endknoepfe button { flex:1; min-width:0; padding-left:8px; padding-right:8px; font-size:16px; white-space:nowrap; }
+  button.zweit { background:#222b35; border:1px solid var(--rand); }
+  .artwahl { display:flex; gap:4px; }
+  .artwahl .chip { padding:5px 10px; font-size:13px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>📈 Chart Guesser Quiz</h1>
-  <div class="leise">Welcher Wert steckt hinter dem Chart? <span id="stand"></span></div>
-  <div class="nav" id="nav">
-    <button class="chip an" data-ansicht="frei">Frei spielen</button>
-    <button class="chip" data-ansicht="challenge">Tägliche Challenge</button>
-    <button class="chip" data-ansicht="rang">Rangliste</button>
-    <button class="chip" data-ansicht="abz">Abzeichen</button>
-  </div>
-  <div class="leiste" id="leiste"></div>
+  <div class="profilleiste" id="leiste"></div>
 
-  <section id="start">
-    <div class="karte">
-      <h3>Was soll drankommen?</h3>
-      <div class="reihe" id="kategorien"></div>
-    </div>
+  <section id="menu">
+    <h1 class="menuh1">📈 Chart Guesser Quiz</h1>
+    <button class="zeile daily" id="mDaily"></button>
+    <div id="mKats"><div class="leise" style="margin-top:12px">Lade Kursdaten …</div></div>
+    <details class="klapp"><summary>➕ Weitere Kategorien</summary><div id="mWeitere"></div></details>
+    <details class="klapp einst"><summary>⚙️ Einstellungen</summary>
     <div class="karte">
       <h3>Spielart</h3>
       <div class="reihe" data-gruppe="spielart">
@@ -113,28 +130,24 @@
         <button class="chip" data-wert="zufall">Zufälliger Ausschnitt</button>
       </div>
     </div>
-    <div class="karte nurName">
-      <h3>Chartart</h3>
-      <div class="reihe" data-gruppe="art">
-        <button class="chip an" data-wert="linie">Linie</button>
-        <button class="chip" data-wert="kerzen">Kerzen</button>
-      </div>
-    </div>
     <div class="karte">
       <h3>Runden</h3>
       <div class="reihe" data-gruppe="runden">
         <button class="chip" data-wert="5">5</button>
-        <button class="chip an" data-wert="10">10</button>
+        <button class="chip" data-wert="10">10</button>
         <button class="chip" data-wert="20">20</button>
-        <button class="chip" data-wert="9999">Endlos</button>
+        <button class="chip an" data-wert="9999">Endlos</button>
       </div>
     </div>
-    <div style="margin-top:20px"><button class="gross" id="los">Los geht's</button> <span class="leise" id="anzahl"></span></div>
-    <div class="karte">
-      <h3>Bestenliste</h3>
-      <div id="rekordJetzt" class="leise" style="margin-bottom:8px"></div>
-      <table id="bestenliste"></table>
+    <div class="leise" style="margin-top:8px">Linie oder Kerzen stellst du direkt im Spiel um.</div>
+    </details>
+    <div class="reihe" style="margin-top:16px">
+      <button class="chip" id="mRang">🏆 Rangliste</button>
+      <button class="chip" id="mAbz">🎖️ Abzeichen und Rekorde</button>
+      <a class="chip" id="mWunsch" href="mailto:kontakt@korrektur.de?subject=Chart%20Guesser%20Quiz%3A%20Feature-Wunsch">💡 Feature-Wunsch</a>
+      <a class="chip versteckt" id="mSpenden" target="_blank" rel="noopener">❤️ Spenden</a>
     </div>
+    <div class="leise" id="anzahl" style="margin-top:10px"></div>
   </section>
 
   <section id="spiel" class="versteckt">
@@ -143,6 +156,7 @@
         <div><span class="leise">Runde</span> <b id="runde"></b></div>
         <div class="punkte" id="punkte">0 Punkte</div>
         <div class="leise" id="serie"></div>
+        <div class="artwahl" id="artwahl"><button class="chip" data-art="linie">📈 Linie</button><button class="chip" data-art="kerzen">🕯️ Kerzen</button></div>
       </div>
       <div class="kerzenkopf versteckt" id="kerzenkopf"></div>
       <canvas id="chart"></canvas>
@@ -166,40 +180,32 @@
     <div class="karte">
       <h2 id="endText"></h2>
       <table id="endTabelle"></table>
-      <div style="margin-top:16px"><button class="gross" id="nochmal">Nochmal</button></div>
+      <div class="endknoepfe"><button class="gross" id="nochmal">🔁 Nochmal</button><button class="gross zweit" id="endMenu">🏠 Hauptmenü</button><button class="gross zweit" id="endRang">🏆 Rangliste</button></div>
     </div>
-  </section>
-
-  <section id="challenge" class="versteckt">
-    <div class="karte">
-      <h3>Tägliche Challenge</h3>
-      <div>Für alle Spieler dieselben 10 Charts. Eine Wertung pro Tag, Kategorie und Spielart.</div>
-      <div class="leise" id="chDatum" style="margin-top:6px"></div>
-    </div>
-    <div class="karte"><h3>Kategorie</h3><div class="reihe" id="chKats"></div></div>
-    <div class="karte"><h3>Spielart</h3>
-      <div class="reihe" id="chArt"><button class="chip an" data-wert="name">Welcher Wert?</button><button class="chip" data-wert="kerze">Nächste Kerze</button></div>
-    </div>
-    <div style="margin-top:20px"><button class="gross" id="chStart">Challenge starten</button> <span class="leise" id="chInfo"></span></div>
-    <div class="karte versteckt" id="chHeute"></div>
   </section>
 
   <section id="rang" class="versteckt">
+    <div style="margin-top:12px"><button class="chip zumMenu">← Hauptmenü</button></div>
     <div class="karte">
       <h3>Rangliste</h3>
+      <div id="rgIch" style="margin-bottom:10px"></div>
       <div class="reihe" id="rgZeit"></div>
       <div class="reihe" id="rgScope" style="margin-top:10px"></div>
-      <div class="reihe" id="rgHeuteWahl" style="margin-top:10px"><select id="rgKat"></select><select id="rgArt"><option value="name">Welcher Wert?</option><option value="kerze">Nächste Kerze</option></select></div>
       <div id="rgListe" style="margin-top:12px"></div>
     </div>
     <div class="karte" id="rgProfil"></div>
   </section>
 
   <section id="abz" class="versteckt">
+    <div style="margin-top:12px"><button class="chip zumMenu">← Hauptmenü</button></div>
     <div class="karte">
       <h3>Stufe und Abzeichen</h3>
       <div id="abzKopf"></div>
       <div class="abzraster" id="abzListe"></div>
+    </div>
+    <div class="karte">
+      <h3>Deine Rekorde</h3>
+      <table id="bestenliste"></table>
     </div>
   </section>
   <p class="leise" style="margin-top:30px;text-align:center"><a href="datenschutz.html" style="color:#8b96a3">Datenschutz</a> · <a href="impressum.html" style="color:#8b96a3">Impressum</a> · Kurse: Wochenwerte, nur zum Spielen, keine Anlageberatung</p>
@@ -250,37 +256,68 @@ async function ladeTeil(slug) {
 let IDX, kats = [], katAn = new Set();
 const wahl = {};
 const inTopf = w => w.kategorien.some(k => katAn.has(k));
-const REIHENFOLGE = ["Indizes", "DAX 40", "MDAX", "Euro Stoxx 50", "S&P 500", "Nasdaq 100", "US-Aktien", "Tech-Aktien", "Krypto", "Währungen", "Edelmetalle", "Rohstoffe"];
-function katZeichnen() {
-  const box = $("kategorien"); box.innerHTML = "";
-  const alle = document.createElement("button");
-  alle.className = "chip" + (katAn.size === kats.length ? " an" : "");
-  alle.textContent = "Alle";
-  alle.onclick = () => { if (katAn.size === kats.length) katAn.clear(); else kats.forEach(k => katAn.add(k)); katZeichnen(); };
-  box.appendChild(alle);
-  kats.forEach(k => {
-    const b = document.createElement("button");
-    b.className = "chip" + (katAn.has(k) ? " an" : "");
-    b.textContent = `${k} (${IDX.kategorien.find(x => x.name === k).anzahl})`;
-    b.onclick = () => { katAn.has(k) ? katAn.delete(k) : katAn.add(k); katZeichnen(); };
-    box.appendChild(b);
-  });
-  const n = IDX.namen.filter(inTopf).length;
-  rekordZeigen();
-  $("anzahl").textContent = `${n} Werte im Topf`;
-  $("los").disabled = n < 4;
+// Reihenfolge wie in daten_holen.py; die ersten vier stehen offen im Menue, der Rest unter "Weitere"
+const REIHENFOLGE = ["Nasdaq 100", "S&P 500", "DAX 40", "Krypto", "Dow Jones 30", "MDAX", "Euro Stoxx 50", "Tech-Aktien", "Indizes", "Edelmetalle", "Rohstoffe", "Währungspaare"];
+const OBEN = ["Nasdaq 100", "S&P 500", "DAX 40", "Krypto"];
+const ANZEIGE = { "DAX 40": "DAX 40 (Ger40)" };
+const SPENDEN_URL = "";   // leer: Knopf bleibt verborgen; in der App immer verborgen (Play-Richtlinie)
+
+// Icons als Inline-SVG: Emoji-Flaggen zeigt Windows nicht an
+const FLAGGE = {
+  de: '<svg viewBox="0 0 5 3"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#D00"/><rect y="2" width="5" height="1" fill="#FFCE00"/></svg>',
+  us: '<svg viewBox="0 0 19 10"><rect width="19" height="10" fill="#B22234"/>' + [1, 3, 5, 7, 9, 11].map(i => `<rect y="${i * 10 / 13}" width="19" height="${10 / 13}" fill="#fff"/>`).join("") + '<rect width="7.6" height="5.38" fill="#3C3B6E"/>' + Array.from({ length: 12 }, (_, i) => `<circle cx="${0.8 + (i % 4) * 2}" cy="${0.9 + (i / 4 | 0) * 1.8}" r="0.35" fill="#fff"/>`).join("") + '</svg>',
+  eu: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#039"/>' + Array.from({ length: 12 }, (_, i) => `<circle cx="${(15 + 6 * Math.sin(i * Math.PI / 6)).toFixed(2)}" cy="${(10 - 6 * Math.cos(i * Math.PI / 6)).toFixed(2)}" r="0.9" fill="#FC0"/>`).join("") + '</svg>',
+  btc: '<svg class="rund" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#F7931A"/><text x="16" y="23" font-size="21" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">₿</text></svg>',
+  gold: '<svg viewBox="0 0 40 28"><polygon points="8,8 32,8 38,24 2,24" fill="#E8B923" stroke="#A67C00" stroke-width="1.5"/><polygon points="8,8 32,8 29,13 11,13" fill="#F7D774"/></svg>'
+};
+const ICON = { "Nasdaq 100": FLAGGE.us, "S&P 500": FLAGGE.us, "Dow Jones 30": FLAGGE.us, "DAX 40": FLAGGE.de, "MDAX": FLAGGE.de, "Euro Stoxx 50": FLAGGE.eu, "Krypto": FLAGGE.btc, "Edelmetalle": FLAGGE.gold, "Rohstoffe": "🛢️", "Währungspaare": "💱", "Indizes": "🌐", "Tech-Aktien": "💻", "alle": "🎲" };
+
+function katZeile(name, titel, anzahl, klick) {
+  const b = document.createElement("button");
+  b.className = "zeile";
+  b.innerHTML = `<span class="ico">${ICON[name] || "📊"}</span><span class="txt">${titel}</span><span class="zahl">${anzahl}</span>`;
+  b.onclick = klick;
+  return b;
 }
+function menuZeichnen() {
+  const oben = $("mKats"), weitere = $("mWeitere"); oben.innerHTML = ""; weitere.innerHTML = "";
+  kats.forEach(k => {
+    const n = IDX.kategorien.find(x => x.name === k).anzahl;
+    (OBEN.includes(k) ? oben : weitere).appendChild(katZeile(k, ANZEIGE[k] || k, n, () => spielStarten([k])));
+  });
+  weitere.appendChild(katZeile("alle", "Alles gemischt", IDX.namen.length, () => spielStarten(kats)));
+  $("anzahl").textContent = `Kursdaten Stand ${IDX.stand}`;
+  const sp = $("mSpenden");
+  if (SPENDEN_URL && !IN_APP) { sp.href = SPENDEN_URL; sp.classList.remove("versteckt"); }
+}
+
+// Einstellungen: im Browser gemerkt
+const EINST = "cr_einst";
+try { const e = JSON.parse(localStorage.getItem(EINST)) || {}; document.querySelectorAll("[data-gruppe]").forEach(g => { const b = g.querySelector(`[data-wert="${e[g.dataset.gruppe]}"]`); if (b) { g.querySelectorAll(".chip").forEach(x => x.classList.remove("an")); b.classList.add("an"); } }); } catch {}
 document.querySelectorAll("[data-gruppe]").forEach(g => {
   const setze = b => { g.querySelectorAll(".chip").forEach(x => x.classList.remove("an")); b.classList.add("an"); wahl[g.dataset.gruppe] = b.dataset.wert; };
-  g.querySelectorAll(".chip").forEach(b => { b.onclick = () => { setze(b); rekordZeigen(); }; if (b.classList.contains("an")) setze(b); });
+  g.querySelectorAll(".chip").forEach(b => { b.onclick = () => { setze(b); einstSichern(); rekordZeigen(); }; if (b.classList.contains("an")) setze(b); });
 });
+function einstSichern() { const { spielart, modus, zeitraum, runden } = wahl; localStorage.setItem(EINST, JSON.stringify({ spielart, modus, zeitraum, runden })); }
+
+// Linie oder Kerzen: Umschalter im Spiel, gemerkt im Browser und (mit Profil) im Konto
+wahl.art = localStorage.getItem("cr_chartart") === "kerzen" ? "kerzen" : "linie";
+function artZeigen() { $("artwahl").querySelectorAll(".chip").forEach(b => b.classList.toggle("an", b.dataset.art === wahl.art)); }
+function artSetzen(art, vomKonto) {
+  if (art !== "linie" && art !== "kerzen") return;
+  wahl.art = art; localStorage.setItem("cr_chartart", art); artZeigen();
+  if (S && S.akt && !$("spiel").classList.contains("versteckt") && wahl.spielart !== "kerze") zeichnen();
+  if (!vomKonto && window.Z && Z.chartartMerken) Z.chartartMerken(art);
+}
+$("artwahl").querySelectorAll(".chip").forEach(b => b.onclick = () => artSetzen(b.dataset.art));
+artZeigen();
 
 function spielartAnzeigen() {
   document.querySelectorAll(".nurName").forEach(e => e.classList.toggle("versteckt", wahl.spielart === "kerze"));
-  document.querySelector("h1 + .leise").firstChild.textContent = wahl.spielart === "kerze" ? "Welche Wochenkerze kommt als nächstes? " : "Welcher Wert steckt hinter dem Chart? ";
 }
 document.querySelectorAll('[data-gruppe="spielart"] .chip').forEach(b => b.addEventListener("click", () => { spielartAnzeigen(); }));
-// Bestenliste im Browser: ein Rekord je Kombination aus Kategorien, Antwortart, Zeitraum und Runden
+spielartAnzeigen();
+// Rekorde im Browser: ein Rekord je Kombination aus Kategorien, Antwortart, Zeitraum und Runden
 // Spielart "Nächste Kerze" hat einen eigenen Speicherschlüssel, die bisherigen Rekorde bleiben unberührt.
 const rekordName = () => wahl.spielart === "kerze" ? "chartRatenRekordeKerze" : "chartRatenRekorde";
 const rekorde = () => { try { return JSON.parse(localStorage.getItem(rekordName())) || {}; } catch { return {}; } };
@@ -291,21 +328,23 @@ function rekordSchluessel() {
   return [k, wahl.modus === "vier" ? "4er-Auswahl" : "frei", zeitraumText[wahl.zeitraum], wahl.runden === "9999" ? "endlos" : wahl.runden + " Runden"].join(" | ");
 }
 function rekordZeigen() {
-  if (!wahl.runden) return;
-  const alle = rekorde(), jetzt = alle[rekordSchluessel()];
-  $("rekordJetzt").textContent = jetzt ? `Dein Rekord mit dieser Einstellung: ${jetzt.punkte} Punkte (${jetzt.richtig}/${jetzt.von}, ${jetzt.datum})` : "Mit dieser Einstellung noch kein Rekord.";
-  const zeilen = Object.entries(alle).sort((a, b) => b[1].punkte - a[1].punkte).slice(0, 15);
-  $("bestenliste").innerHTML = zeilen.length ? zeilen.map(([k, v]) => `<tr><td><b>${v.punkte}</b></td><td>${k}</td><td class="leise">${v.richtig}/${v.von}</td><td class="leise">${v.datum}</td></tr>`).join("") : "";
+  const zeilen = ["chartRatenRekorde", "chartRatenRekordeKerze"].flatMap(n => { try { return Object.entries(JSON.parse(localStorage.getItem(n)) || {}); } catch { return []; } })
+    .sort((a, b) => b[1].punkte - a[1].punkte).slice(0, 15);
+  $("bestenliste").innerHTML = zeilen.length ? zeilen.map(([k, v]) => `<tr><td><b>${v.punkte}</b></td><td>${k}</td><td class="leise">${v.richtig}/${v.von}</td><td class="leise">${v.datum}</td></tr>`).join("") : '<tr><td class="leise">Noch keine Rekorde.</td></tr>';
 }
 
 // Spielzustand
-let S;
+let S, letzteKats = [];
 const mischen = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let laedt = false;
+function menuSperren(an) { laedt = an; document.querySelectorAll("#menu .zeile").forEach(b => b.disabled = an); }
 
-$("los").onclick = async () => {
+async function spielStarten(namen) {
+  if (laedt) return;
+  katAn = new Set(namen); letzteKats = namen;
   const kerzeSpiel = wahl.spielart === "kerze";
   const slugs = IDX.kategorien.filter(k => katAn.has(k.name)).map(k => k.slug);
-  $("los").disabled = true;
+  menuSperren(true);
   try {
     for (let i = 0; i < slugs.length; i++) {
       $("anzahl").textContent = `Lade Kurse … (${i + 1} von ${slugs.length})`;
@@ -313,22 +352,28 @@ $("los").onclick = async () => {
     }
   } catch {
     $("anzahl").textContent = "Laden fehlgeschlagen. Internet prüfen und noch einmal versuchen.";
-    $("los").disabled = false; return;
+    menuSperren(false); return;
   }
-  katZeichnen();
+  menuSperren(false); $("anzahl").textContent = `Kursdaten Stand ${IDX.stand}`;
   const eindeutig = new Map();
   slugs.forEach(sl => window.CHART_TEILE[sl].werte.forEach(w => eindeutig.set(w.symbol, w)));
   let topf = [...eindeutig.values()];
   if (kerzeSpiel) topf = topf.filter(w => w.punkte.length >= 42);
-  if (!topf.length) { $("anzahl").textContent = "Keine Werte mit genug Kerzen im Topf."; $("los").disabled = false; return; }
+  if (topf.length < 4) { $("anzahl").textContent = "Zu wenige Werte mit genug Kursdaten."; return; }
   const runden = Math.min(+wahl.runden, wahl.runden === "9999" ? 9999 : topf.length);
   $("hilfen").classList.toggle("versteckt", kerzeSpiel);
+  $("artwahl").classList.toggle("versteckt", kerzeSpiel);
   S = { topf, reihe: mischen(topf), runden, nr: 0, punkte: 0, serie: 0, log: [] };
-  Z.saeen(null); $("nochmal").textContent = "Nochmal";
+  Z.saeen(null);
   ansicht("spiel");
   naechste();
-};
-$("nochmal").onclick = () => { ansicht(S && S.challenge ? "challenge" : "frei"); rekordZeigen(); };
+}
+$("nochmal").onclick = () => spielStarten(letzteKats);
+$("endMenu").onclick = () => ansicht("frei");
+$("endRang").onclick = () => ansicht("rang");
+document.querySelectorAll(".zumMenu").forEach(b => b.onclick = () => ansicht("frei"));
+$("mRang").onclick = () => ansicht("rang");
+$("mAbz").onclick = () => { rekordZeigen(); ansicht("abz"); };
 $("beenden").onclick = () => S && S.challenge ? Z.challengeAbbruch() : ende();
 
 function ausschnitt(punkte) {
@@ -447,7 +492,7 @@ hilfe("hilfeJahre", "jahre", 1); hilfe("hilfeKategorie", "kat", 1); hilfe("hilfe
 
 function ende() {
   if (S.challenge) return Z.challengeEnde();
-  ansicht("ende");
+  ansicht("ende"); $("nochmal").classList.remove("versteckt");
   const r = S.log.filter(l => l.richtig).length;
   $("endText").textContent = `${S.punkte} Punkte, ${r} von ${S.log.length} richtig`;
   const schluessel = rekordSchluessel(), alt = rekorde()[schluessel];
@@ -669,13 +714,10 @@ function zeichneKerze() {
 window.addEventListener("resize", () => S && !$("spiel").classList.contains("versteckt") && zeichnen());
 (async () => {
   try { await ladeIndex(); }
-  catch { $("kategorien").textContent = "Die Kursdaten konnten nicht geladen werden. Bitte Seite neu laden."; return; }
+  catch { $("mKats").textContent = "Die Kursdaten konnten nicht geladen werden. Bitte Seite neu laden."; return; }
   IDX = window.CHART_INDEX;
-  $("stand").textContent = `(${IDX.namen.length} Werte, Stand ${IDX.stand})`;
   kats = REIHENFOLGE.filter(k => IDX.kategorien.some(x => x.name === k)).concat(IDX.kategorien.map(x => x.name).filter(k => !REIHENFOLGE.includes(k)));
-  // Vorgewaehlt: die kleinen Kategorien, damit der erste Start schnell geht; S&P 500, Krypto und Co. per Klick dazu
-  IDX.kategorien.forEach(k => { if (k.anzahl <= 60) katAn.add(k.name); });
-  katZeichnen();
+  menuZeichnen();
   window.Z ? Z.start() : window.addEventListener("load", () => Z.start());
 })();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !IN_APP) navigator.serviceWorker.register("sw.js");

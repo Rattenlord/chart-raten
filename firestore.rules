@@ -1,6 +1,7 @@
 rules_version = '2';
 
 // Chart Guesser Quiz: Profile, Challenge-Ergebnisse, Summen fuer Woche und Allzeit.
+// Tägliche Challenge seit 12/2026: kat 'taeglich', 15 Charts (bis 90 Punkte).
 // Nur eigene Dokumente schreiben. Ein Ergebnis je Tag, Kategorie und Spielart (feste Dokument-ID, kein Update).
 // Summen duerfen nur im selben Schreibvorgang wie ein neues, eigenes Ergebnis wachsen.
 service cloud.firestore {
@@ -15,14 +16,15 @@ service cloud.firestore {
     }
 
     function profilOk(d) {
-      return d.keys().hasOnly(['uid', 'name', 'land', 'kontinent', 'region', 'stadt', 'code', 'erstellt', 'freunde'])
+      return d.keys().hasOnly(['uid', 'name', 'land', 'kontinent', 'region', 'stadt', 'code', 'erstellt', 'freunde', 'chartart'])
         && d.name is string && d.name.size() >= 3 && d.name.size() <= 20
         && d.land is string && d.land.size() == 2
         && d.kontinent in ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA']
         && d.region is string && d.region.size() <= 40
         && d.stadt is string && d.stadt.size() <= 40
         && d.code is string && d.code.size() == 8
-        && d.freunde is list && d.freunde.size() <= 29;
+        && d.freunde is list && d.freunde.size() <= 29
+        && (!('chartart' in d) || d.chartart in ['linie', 'kerzen']);
     }
 
     match /spieler/{uid} {
@@ -33,7 +35,7 @@ service cloud.firestore {
         && profilOk(request.resource.data);
       allow update: if angemeldet() && request.auth.uid == uid
         && profilOk(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'land', 'kontinent', 'region', 'stadt', 'freunde']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'land', 'kontinent', 'region', 'stadt', 'freunde', 'chartart']);
       allow delete: if angemeldet() && request.auth.uid == uid;
     }
 
@@ -49,8 +51,8 @@ service cloud.firestore {
         && d.woche is int && d.woche * 7 <= d.tag + 3 && d.tag + 3 < d.woche * 7 + 7
         && d.kat is string && d.kat.size() >= 1 && d.kat.size() <= 30
         && d.art in ['name', 'kerze']
-        && d.punkte is int && d.punkte >= 0 && d.punkte <= 60
-        && d.richtig is int && d.richtig >= 0 && d.richtig <= 10
+        && d.punkte is int && d.punkte >= 0 && d.punkte <= 90
+        && d.richtig is int && d.richtig >= 0 && d.richtig <= 15
         && d.zeit == request.time
         && id == string(d.tag) + '_' + d.kat + '_' + d.art + '_' + request.auth.uid;
     }

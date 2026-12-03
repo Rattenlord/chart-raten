@@ -80,7 +80,10 @@ function rnd() { return rngQuelle(); }
      // Ergebnis von RANGP.bereit(), sobald verbunden
 async function verbinden() {
   RG = await rangLaden().then(R => R.bereit());
-  if (RG.profil) speichern("cr_profil", { name: RG.profil.name, land: RG.profil.land, kontinent: RG.profil.kontinent, region: RG.profil.region, stadt: RG.profil.stadt });
+  if (RG.profil) {
+    speichern("cr_profil", { name: RG.profil.name, land: RG.profil.land, kontinent: RG.profil.kontinent, region: RG.profil.region, stadt: RG.profil.stadt });
+    if (RG.profil.chartart && RG.profil.chartart !== wahl.art) artSetzen(RG.profil.chartart, true);
+  }
   return RG;
 }
 const OFFLINE_TEXT = "Gerade keine Verbindung zur Rangliste. Das Spiel läuft weiter, die Wertung wird später gesendet.";
@@ -142,8 +145,8 @@ const ABZEICHEN = [
   ["ch1", "⭐", "Erste Challenge", "Eine Tägliche Challenge beendet", s => s.challenges >= 1],
   ["ch10", "🌟", "10 Challenges", "10 Tägliche Challenges beendet", s => s.challenges >= 10],
   ["ch50", "🏆", "50 Challenges", "50 Tägliche Challenges beendet", s => s.challenges >= 50],
-  ["beide", "🎭", "Zwei Spielarten", "Challenge in beiden Spielarten gespielt", s => s.arten.name && s.arten.kerze],
-  ["perfekt", "💎", "Perfekt", "Alle 10 Antworten einer Challenge richtig", s => s.perfekt >= 1],
+  ["beide", "🎭", "Zwei Spielarten", "Beide Spielarten gespielt (Welcher Wert? und Nächste Kerze)", s => s.arten.name && s.arten.kerze],
+  ["perfekt", "💎", "Perfekt", "Alle 15 Antworten einer Daily Challenge richtig", s => s.perfekt >= 1],
   ["p50", "🚀", "Über 50", "50 Punkte oder mehr in einer Challenge", s => s.besterTag >= 50],
   ["kerze20", "🕯️", "Kerzenleser", "20 Kerzen richtig vorhergesagt", s => s.kerzeRichtig >= 20],
   ["krypto25", "🪙", "Krypto-Kenner", "25 Krypto-Werte richtig erkannt", s => s.kryptoRichtig >= 25],
@@ -158,7 +161,8 @@ function toast(text) {
 }
 function leiste() {
   const s = streakAktuell();
-  $("leiste").innerHTML = `Stufe <b>${stufeVon(ST.xp)}</b> · ${ST.xp.toLocaleString("de-DE")} XP · ${s ? `🔥 ${s} ${s === 1 ? "Tag" : "Tage"} Streak` : "Streak: heute eine Challenge spielen"}`;
+  const p = lesen("cr_profil", null);
+  $("leiste").innerHTML = `<span class="name">${p ? flagge(p.land) + " " + esc(p.name) : "Gast"}</span><span>Stufe <b>${stufeVon(ST.xp)}</b> · ${ST.xp.toLocaleString("de-DE")} XP${weltrangText()}</span>${s ? `<span>🔥 ${s} ${s === 1 ? "Tag" : "Tage"}</span>` : ""}`;
 }
 const Z = {
   saeen(seed, nr) { rngQuelle = seed === null ? Math.random : mulberry32(hash32(seed + "|" + nr)); },
@@ -167,6 +171,7 @@ const Z = {
     ST.runden++; if (richtig) ST.richtig++;
     ST.besteSerie = Math.max(ST.besteSerie, S.serie);
     wert.kategorien.forEach(k => { ST.kats[k] = 1; });
+    ST.arten[kerze ? "kerze" : "name"] = 1;
     if (richtig && kerze) ST.kerzeRichtig++;
     if (richtig && wert.kategorien.includes("Krypto")) ST.kryptoRichtig++;
     ST.xp += richtig ? 5 + 2 * gewinn : 1;
@@ -183,21 +188,36 @@ const Z = {
 };
 window.Z = Z;
 
-// ---------- Ansichten ----------
-const ANSICHTEN = { frei: "start", challenge: "challenge", rang: "rang", abz: "abz", spiel: "spiel", ende: "ende" };
-function ansicht(name) {
+// ---------- Ansichten und Zurück-Knopf ----------
+// Jede Ansicht ausser dem Menü bekommt einen History-Eintrag: Zurück (Browser, Android) führt so ins Menü.
+const ANSICHTEN = { frei: "menu", rang: "rang", abz: "abz", spiel: "spiel", ende: "ende" };
+function zeigen(name) {
   Object.entries(ANSICHTEN).forEach(([a, id]) => $(id).classList.toggle("versteckt", a !== name));
-  const imSpiel = name === "spiel" || name === "ende";
-  $("nav").classList.toggle("versteckt", imSpiel); $("leiste").classList.toggle("versteckt", imSpiel);
-  document.querySelectorAll("#nav .chip").forEach(b => b.classList.toggle("an", b.dataset.ansicht === name));
-  if (name === "challenge") challengeZeigen();
+  const imSpiel = name === "spiel";
+  $("leiste").classList.toggle("versteckt", imSpiel);
+  if (name === "frei") dailyZeigen();
   if (name === "rang") rangZeigen();
   if (name === "abz") abzeichenZeigen();
   window.scrollTo(0, 0);
 }
+function ansicht(name) {
+  if (name === "frei") {
+    if (S && S.challenge) { S = null; challengeVerlassen(); }
+    if (history.state && history.state.v) { history.back(); return; }   // popstate zeigt dann das Menü
+    return zeigen("frei");
+  }
+  if (history.state && history.state.v) history.replaceState({ v: name }, ""); else history.pushState({ v: name }, "");
+  zeigen(name);
+}
+window.addEventListener("popstate", () => {
+  // Zurück aus Spiel, Ende, Rangliste oder Abzeichen: immer ins Menü; eine laufende Challenge zählt dann nicht
+  if (S && S.challenge && !$("spiel").classList.contains("versteckt")) toast("Challenge abgebrochen, sie zählt nicht.");
+  if (S && S.challenge) { S = null; challengeVerlassen(); }
+  if (history.state && history.state.v) history.replaceState(null, "");
+  zeigen("frei");
+});
 window.ansicht = ansicht;
-document.querySelectorAll("#nav .chip").forEach(b => { b.onclick = () => ansicht(b.dataset.ansicht); });
-$("leiste").onclick = () => ansicht("abz");
+$("leiste").onclick = () => ansicht("rang");
 
 // ---------- Abzeichen ----------
 function abzeichenZeigen() {
@@ -212,86 +232,86 @@ function abzeichenZeigen() {
 }
 
 // ---------- Tägliche Challenge ----------
-const ch = { kat: null, art: "name" };
+// Immer dieselbe Quelle: je 3 Charts aus fünf Töpfen, für alle gleich (gesät über das Datum), 15 Charts, 4 zur Auswahl.
+// Töpfe: Top 20 Krypto, alle Nasdaq 100, Top 20 DAX, Top 20 Euro Stoxx 50, Top 20 Rohstoffe (Listen nach Größe).
+const CH_KAT = "taeglich", CH_ART = "name", CH_RUNDEN = 15;
+const CH_TOEPFE = [
+  ["krypto", ["BTC-USD", "ETH-USD", "XRP-USD", "BNB-USD", "SOL-USD", "DOGE-USD", "TRX-USD", "ADA-USD", "LINK-USD", "AVAX-USD", "XLM-USD", "BCH-USD", "HBAR-USD", "LTC-USD", "DOT-USD", "SHIB-USD", "XMR-USD", "UNI-USD", "AAVE-USD", "NEAR-USD", "ETC-USD", "ATOM-USD"]],
+  ["nasdaq-100", null],
+  ["dax-40", ["SAP.DE", "SIE.DE", "ALV.DE", "DTE.DE", "MUV2.DE", "RHM.DE", "AIR.DE", "DB1.DE", "MBG.DE", "IFX.DE", "ENR.DE", "DBK.DE", "BMW.DE", "EOAN.DE", "BAS.DE", "ADS.DE", "VOW3.DE", "DHL.DE", "MRK.DE", "BAYN.DE", "CBK.DE"]],
+  ["euro-stoxx-50", ["ASML.AS", "SAP.DE", "MC.PA", "SIE.DE", "ALV.DE", "TTE.PA", "SU.PA", "OR.PA", "IBE.MC", "DTE.DE", "SAN.MC", "AIR.DE", "UCG.MI", "BNP.PA", "INGA.AS", "SAF.PA", "ENEL.MI", "MUV2.DE", "ITX.MC", "ISP.MI", "EL.PA", "RMS.PA", "BBVA.MC", "CS.PA", "ABI.BR"]],
+  ["rohstoffe", ["CL=F", "BZ=F", "NG=F", "HG=F", "RB=F", "HO=F", "ZC=F", "ZW=F", "ZS=F", "KC=F", "SB=F", "CC=F", "CT=F", "LE=F", "HE=F", "ALI=F", "ZL=F", "ZM=F", "OJ=F", "GF=F", "ZO=F"]]
+];
 const chSchluessel = (t, kat, art) => `${t}_${kat}_${art}`;
 const gespielt = () => lesen("cr_challenges", {});
-function challengeZeigen() {
-  if (!IDX) { $("chInfo").textContent = "Kursdaten werden noch geladen …"; return; }
-  if (!ch.kat) ch.kat = (IDX.kategorien.find(k => k.name === "Krypto") || IDX.kategorien[0]).slug;
-  $("chDatum").textContent = `Heute, ${new Date().toLocaleDateString("de-DE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })} (UTC-Tag, wechselt um 1 oder 2 Uhr nachts deutscher Zeit)`;
-  const box = $("chKats"); box.innerHTML = "";
-  IDX.kategorien.forEach(k => {
-    const b = document.createElement("button"); b.className = "chip" + (k.slug === ch.kat ? " an" : ""); b.textContent = k.name;
-    b.onclick = () => { ch.kat = k.slug; challengeZeigen(); }; box.appendChild(b);
-  });
-  document.querySelectorAll("#chArt .chip").forEach(b => {
-    b.classList.toggle("an", b.dataset.wert === ch.art); b.onclick = () => { ch.art = b.dataset.wert; challengeZeigen(); };
-  });
-  const g = gespielt(), t = tagHeute(), e = g[chSchluessel(t, ch.kat, ch.art)];
-  $("chStart").disabled = !!e;
-  $("chInfo").textContent = e ? `Heute schon gespielt: ${e.punkte} Punkte (${e.richtig}/10). Morgen gibt es neue Charts.` : "";
-  const heute = Object.entries(g).filter(([k]) => k.startsWith(t + "_"));
-  $("chHeute").innerHTML = heute.length ? "<h3>Heute gespielt</h3>" + heute.map(([k, v]) => {
-    const [, slug, art] = k.split("_"), kn = (IDX.kategorien.find(x => x.slug === slug) || { name: slug }).name;
-    return `<div>${esc(kn)} · ${art === "kerze" ? "Nächste Kerze" : "Welcher Wert?"}: <b>${v.punkte}</b> Punkte (${v.richtig}/10)${v.gesendet ? "" : ' <span class="leise">(noch nicht gesendet)</span>'}</div>`;
-  }).join("") : "";
-  $("chHeute").classList.toggle("versteckt", !heute.length);
+const chHeute = () => gespielt()[chSchluessel(tagHeute(), CH_KAT, CH_ART)];
+function dailyZeigen() {
+  const e = chHeute(), b = $("mDaily");
+  b.innerHTML = `<span class="ico">📅</span><span class="txt"><b>Daily Challenge</b><small>${e ? `Heute gespielt: ${e.punkte} Punkte, ${e.richtig} von ${CH_RUNDEN} richtig. Morgen gibt es neue Charts.` : `${CH_RUNDEN} Charts, für alle gleich. Krypto, Nasdaq 100, DAX, Euro Stoxx, Rohstoffe`}</small></span><span class="zahl">${e ? "✅" : "▶"}</span>`;
+  b.disabled = !!e;
 }
-function challengeWerte(slug, art, t) {
-  const kerze = art === "kerze", d = tagText(t);
-  let topf = window.CHART_TEILE[slug].werte;
-  if (kerze) topf = topf.filter(w => w.punkte.length >= 42);
-  return topf.map(w => [hash32(`${d}|${slug}|${art}|${w.symbol}`), w])
-    .sort((a, b) => a[0] - b[0] || (a[1].symbol < b[1].symbol ? -1 : 1)).slice(0, 10).map(x => x[1]);
+function challengeWerte(t) {
+  const d = tagText(t), gewaehlt = new Map();
+  for (const [slug, liste] of CH_TOEPFE) {
+    const teil = window.CHART_TEILE[slug]; if (!teil) continue;
+    let topf = teil.werte;
+    if (liste) { const da = liste.map(s => topf.find(w => w.symbol === s)).filter(Boolean).slice(0, 20); if (da.length >= 6) topf = da; }
+    topf.filter(w => !gewaehlt.has(w.symbol)).map(w => [hash32(`${d}|${slug}|${w.symbol}`), w])
+      .sort((a, b) => a[0] - b[0] || (a[1].symbol < b[1].symbol ? -1 : 1)).slice(0, 3).forEach(([, w]) => gewaehlt.set(w.symbol, w));
+  }
+  return [...gewaehlt.values()].map(w => [hash32(`${d}|reihe|${w.symbol}`), w]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
-$("chStart").onclick = async () => {
-  if (!IDX) return;
-  const t = tagHeute(), slug = ch.kat, art = ch.art;
-  if (gespielt()[chSchluessel(t, slug, art)]) return;
-  $("chStart").disabled = true; $("chInfo").textContent = "Prüfe Profil …";
-  let p = await profilSicher();
-  if (p.fehler && lesen("cr_profil", null)) p = { ok: true, offline: true };
-  if (p.fehler) { $("chInfo").textContent = p.fehler; $("chStart").disabled = false; return; }
-  try { $("chInfo").textContent = "Lade Kurse …"; await ladeTeil(slug); }
-  catch { $("chInfo").textContent = "Laden fehlgeschlagen. Internet prüfen und noch einmal versuchen."; $("chStart").disabled = false; return; }
-  const werte = challengeWerte(slug, art, t);
-  if (werte.length < 10) { $("chInfo").textContent = "Diese Kategorie hat zu wenige Werte für eine Challenge."; $("chStart").disabled = false; return; }
+$("mDaily").onclick = async () => {
+  if (!IDX || laedt) return;
+  const t = tagHeute();
+  if (chHeute()) return;
+  menuSperren(true); $("anzahl").textContent = "Starte Challenge …";
+  // Profil für die Rangliste: einmal anbieten; ohne Profil oder Netz wird trotzdem gespielt, die Wertung wartet
+  if (!lesen("cr_profil", null) && !window.profilGefragt) { window.profilGefragt = true; menuSperren(false); await profilSicher().catch(() => {}); menuSperren(true); }
+  try {
+    const slugs = CH_TOEPFE.map(x => x[0]).filter(s => IDX.kategorien.some(k => k.slug === s));
+    for (let i = 0; i < slugs.length; i++) { $("anzahl").textContent = `Lade Kurse … (${i + 1} von ${slugs.length})`; await ladeTeil(slugs[i]); }
+  } catch { $("anzahl").textContent = "Laden fehlgeschlagen. Internet prüfen und noch einmal versuchen."; menuSperren(false); return; }
+  menuSperren(false); $("anzahl").textContent = `Kursdaten Stand ${IDX.stand}`;
+  const werte = challengeWerte(t);
+  if (werte.length < CH_RUNDEN) { $("anzahl").textContent = "Gerade zu wenige Kursdaten für die Challenge."; return; }
   window.wahlSicher = Object.assign({}, wahl);
-  Object.assign(wahl, { spielart: art, modus: "vier", zeitraum: "260", art: "linie", runden: "10" });
+  Object.assign(wahl, { spielart: CH_ART, modus: "vier", zeitraum: "260", runden: String(CH_RUNDEN) });
   spielartAnzeigen();
-  $("hilfen").classList.toggle("versteckt", art === "kerze");
-  S = { topf: werte, reihe: werte, runden: 10, nr: 0, punkte: 0, serie: 0, log: [], challenge: { slug, art, tag: t, seed: hash32(`${tagText(t)}|${slug}|${art}`) } };
+  $("hilfen").classList.remove("versteckt"); $("artwahl").classList.remove("versteckt");
+  S = { topf: werte, reihe: werte, runden: CH_RUNDEN, nr: 0, punkte: 0, serie: 0, log: [], challenge: { slug: CH_KAT, art: CH_ART, tag: t, seed: hash32(`${tagText(t)}|${CH_KAT}|${CH_ART}`) } };
   $("beenden").textContent = "Abbrechen";
   ansicht("spiel");
   naechste();
 };
 function challengeVerlassen() {
   rngQuelle = Math.random;
-  if (window.wahlSicher) { Object.keys(wahl).forEach(k => delete wahl[k]); Object.assign(wahl, window.wahlSicher); window.wahlSicher = null; }
+  if (window.wahlSicher) { const art = wahl.art; Object.keys(wahl).forEach(k => delete wahl[k]); Object.assign(wahl, window.wahlSicher, { art }); window.wahlSicher = null; }
   spielartAnzeigen(); $("beenden").textContent = "Spiel beenden";
-  $("nochmal").textContent = "Nochmal"; rekordZeigen();
 }
 Z.challengeAbbruch = () => {
   if (!confirm("Challenge abbrechen? Sie zählt dann nicht, du kannst sie heute noch einmal starten.")) return;
-  S = null; challengeVerlassen(); ansicht("challenge");
+  ansicht("frei");
 };
 Z.challengeEnde = async () => {
   const c = S.challenge, r = S.log.filter(l => l.richtig).length, punkte = S.punkte;
   const g = gespielt(); g[chSchluessel(c.tag, c.slug, c.art)] = { punkte, richtig: r, gesendet: false }; speichern("cr_challenges", g);
   // Streak
   if (ST.letzterTag !== c.tag) { ST.streak = ST.letzterTag === c.tag - 1 ? ST.streak + 1 : 1; ST.letzterTag = c.tag; ST.besteStreak = Math.max(ST.besteStreak, ST.streak); }
-  ST.challenges++; ST.arten[c.art] = 1; if (r === 10) ST.perfekt++; ST.besterTag = Math.max(ST.besterTag, punkte);
+  ST.challenges++; if (r === CH_RUNDEN) ST.perfekt++; ST.besterTag = Math.max(ST.besterTag, punkte);
   const bonus = 50 + Math.min(50, 5 * ST.streak); ST.xp += bonus;
   Z.pruefen();
+  const log = S.log;
+  challengeVerlassen(); S = null;
   ansicht("ende");
-  $("endText").textContent = `Challenge: ${punkte} Punkte, ${r} von 10 richtig`;
-  $("endTabelle").innerHTML = S.log.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td>${l.richtig ? "✅ +" + l.gewinn : "❌"}</td></tr>`).join("")
+  $("nochmal").classList.add("versteckt");
+  $("endText").textContent = `Daily Challenge: ${punkte} Punkte, ${r} von ${CH_RUNDEN} richtig`;
+  $("endTabelle").innerHTML = log.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td>${l.richtig ? "✅ +" + l.gewinn : "❌"}</td></tr>`).join("")
     + `<tr><td colspan="3" class="leise">+${bonus} XP, 🔥 ${ST.streak} ${ST.streak === 1 ? "Tag" : "Tage"} Streak. <span id="sendStatus">Sende Wertung …</span></td></tr>`;
-  $("nochmal").textContent = "Zur Challenge";
-  window.wahlSicher && challengeVerlassen(); $("nochmal").textContent = "Zur Challenge";
   const rest = lesen("cr_ausstehend", []); rest.push({ tag: c.tag, kat: c.slug, art: c.art, punkte, richtig: r }); speichern("cr_ausstehend", rest);
   const ok = await ausstehendSenden();
-  const el = $("sendStatus"); if (el) el.textContent = ok ? "Wertung gesendet, du bist in der Rangliste." : OFFLINE_TEXT;
+  const el = $("sendStatus"); if (el) el.textContent = ok ? "Wertung gesendet, du bist in der Rangliste." : (lesen("cr_profil", null) ? OFFLINE_TEXT : "Für die Rangliste: dort ein Profil anlegen, die Wertung wird dann nachgereicht.");
+  if (ok) weltrangHolen(true);
 };
 async function ausstehendSenden() {
   let rest = lesen("cr_ausstehend", []); if (!rest.length) return true;
@@ -310,22 +330,41 @@ async function ausstehendSenden() {
   return !neu.length;
 }
 
+// ---------- Weltrang (Allzeit-Summe) mit Verlauf über 7 Tage ----------
+async function weltrangHolen(neu) {
+  const v = lesen("cr_rangverlauf", {}), t = tagHeute();
+  if (!neu && v[t]) return leiste();
+  try {
+    await verbinden(); if (!RG.profil) return;
+    const r = await rangLaden().then(R => R.weltrang());
+    if (r) { v[t] = r; Object.keys(v).forEach(k => { if (+k < t - 30) delete v[k]; }); speichern("cr_rangverlauf", v); }
+  } catch {}
+  leiste();
+}
+function weltrangText() {
+  const v = lesen("cr_rangverlauf", {}), t = tagHeute(), jetzt = v[t] || v[Object.keys(v).map(Number).sort((a, b) => b - a)[0]];
+  if (!jetzt) return "";
+  const alt = Object.keys(v).map(Number).filter(k => k >= t - 7 && k < t).sort((a, b) => a - b)[0];
+  let trend = "";
+  if (alt !== undefined) { const d = v[alt] - jetzt; trend = d > 0 ? ` <span class="auf">▲ ${d}</span>` : d < 0 ? ` <span class="ab">▼ ${-d}</span>` : ' <span class="leise">±0</span>'; trend += ' <span class="leise">(7 Tage)</span>'; }
+  return ` · 🌍 Weltrang <b>#${jetzt}</b>${trend}`;
+}
+
 // ---------- Rangliste ----------
-const rg = { zeit: "heute", scope: "welt", kat: null, art: "name" };
+const rg = { zeit: "allzeit", scope: "welt" };
 const SCOPES = [["welt", "Welt"], ["kontinent", "Kontinent"], ["land", "Land"], ["region", "Region"], ["stadt", "Stadt"], ["freunde", "Freunde"]];
 async function rangZeigen() {
   if (!IDX) return;
-  if (!rg.kat) rg.kat = (IDX.kategorien.find(k => k.name === "Krypto") || IDX.kategorien[0]).slug;
   $("rgListe").textContent = "Lade …";
   try { await verbinden(); } catch { $("rgListe").innerHTML = `<div class="leise">${OFFLINE_TEXT}</div>`; rgKopf(); profilKarte(); return; }
-  if (!RG.profil && !window.profilGefragt) { window.profilGefragt = true; await profilDialog(); }
   await ausstehendSenden().catch(() => {});
   rgKopf(); profilKarte(); rgLaden();
+  if (RG.profil) weltrangHolen(true).then(rgKopf);
 }
 function rgKopf() {
   const p = RG && RG.profil;
   const z = $("rgZeit"); z.innerHTML = "";
-  [["heute", "Heute (Challenge)"], ["woche", "Diese Woche"], ["allzeit", "Allzeit"]].forEach(([w, t]) => {
+  [["heute", "Heute (Daily)"], ["woche", "Diese Woche"], ["allzeit", "Allzeit"]].forEach(([w, t]) => {
     const b = document.createElement("button"); b.className = "chip" + (rg.zeit === w ? " an" : ""); b.textContent = t;
     b.onclick = () => { rg.zeit = w; rgKopf(); rgLaden(); }; z.appendChild(b);
   });
@@ -336,10 +375,8 @@ function rgKopf() {
     b.textContent = w === "kontinent" && p ? KONT_NAME[p.kontinent] : w === "land" && p ? landName(p.land) : w === "region" && p && p.region ? ohnePrefix(p.region) : w === "stadt" && p && p.stadt ? ohnePrefix(p.stadt) : t;
     b.onclick = () => { rg.scope = w; rgKopf(); rgLaden(); }; s.appendChild(b);
   });
-  $("rgHeuteWahl").classList.toggle("versteckt", rg.zeit !== "heute");
-  const k = $("rgKat"); k.innerHTML = IDX.kategorien.map(x => `<option value="${esc(x.slug)}">${esc(x.name)}</option>`).join(""); k.value = rg.kat;
-  k.onchange = () => { rg.kat = k.value; rgLaden(); };
-  const a = $("rgArt"); a.value = rg.art; a.onchange = () => { rg.art = a.value; rgLaden(); };
+  const v = lesen("cr_rangverlauf", {}), w = weltrangText();
+  $("rgIch").innerHTML = p ? (w ? `Du: ${flagge(p.land)} <b>${esc(p.name)}</b>${w}` : "") : '<div class="leise">Die Rangliste sehen alle. Für einen eigenen Platz: Daily Challenge spielen und unten ein Profil anlegen.</div>';
 }
 async function rgLaden() {
   const p = RG && RG.profil, box = $("rgListe");
@@ -347,7 +384,7 @@ async function rgLaden() {
   box.textContent = "Lade …";
   const wert = p ? { kontinent: p.kontinent, land: p.land, region: p.region, stadt: p.stadt }[rg.scope] : undefined;
   try {
-    const zeilen = await rangLaden().then(R => R.liste({ zeitraum: rg.zeit, kat: rg.kat, art: rg.art, scope: rg.scope, wert }));
+    const zeilen = await rangLaden().then(R => R.liste({ zeitraum: rg.zeit, kat: CH_KAT, art: CH_ART, scope: rg.scope, wert }));
     if (!zeilen.length) { box.innerHTML = '<div class="leise">Noch keine Einträge. Sei die Erste oder der Erste!</div>'; return; }
     box.innerHTML = "<table>" + zeilen.map((z, i) => {
       const ich = RG.uid === z.uid, wo = [ohnePrefix(z.stadt), landName(z.land)].filter(Boolean).join(", ");
@@ -396,8 +433,12 @@ async function freundNeu(code) {
 }
 
 // ---------- Start ----------
+Z.chartartMerken = art => { if (RG && RG.profil) rangLaden().then(R => R.einstellung({ chartart: art })).catch(() => {}); };
 Z.start = () => {
-  leiste();
+  leiste(); dailyZeigen();
+  if (history.state && history.state.v) history.replaceState(null, "");
+  // Mit Profil: Firebase im Hintergrund verbinden (Chartart aus dem Konto, Weltrang, liegende Wertungen)
+  if (lesen("cr_profil", null)) setTimeout(() => { ausstehendSenden().catch(() => {}).then(() => weltrangHolen(false)); }, 300);
   const code = new URLSearchParams(location.search).get("freund");
   if (code) {
     history.replaceState(null, "", location.pathname);

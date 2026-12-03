@@ -91,6 +91,27 @@ async function aufbauen() {
     return zeilen(await mitZeit(F.getDocs(q)));
   };
 
+  // Einstellung im Konto merken (nur Chartart "linie" oder "kerzen")
+  R.einstellung = async e => {
+    await anmelden();
+    if (!R.profil || (e.chartart !== "linie" && e.chartart !== "kerzen")) return;
+    await mitZeit(F.updateDoc(profilRef(R.uid), { chartart: e.chartart }));
+    R.profil.chartart = e.chartart;
+  };
+
+  // Weltrang in der Allzeit-Wertung: Platz in den besten 200, sonst Zaehlung aller Besseren; null ohne Wertung
+  R.weltrang = async () => {
+    await anmelden();
+    const s = await mitZeit(F.getDoc(F.doc(db, "summen", "a_" + R.uid)));
+    if (!s.exists()) return null;
+    const meine = s.data().punkte;
+    const top = zeilen(await mitZeit(F.getDocs(F.query(F.collection(db, "summen"), F.where("zr", "==", "a"), F.orderBy("punkte", "desc"), F.limit(200)))));
+    const i = top.findIndex(z => z.uid === R.uid);
+    if (i >= 0) return top.filter(z => z.punkte > meine).length + 1;
+    const n = await mitZeit(F.getCountFromServer(F.query(F.collection(db, "summen"), F.where("zr", "==", "a"), F.where("punkte", ">", meine))));
+    return n.data().count + 1;
+  };
+
   R.freundeProfile = async () => {
     await anmelden();
     const ids = (R.profil && R.profil.freunde) || [];
