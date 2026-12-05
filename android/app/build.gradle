@@ -15,8 +15,8 @@ android {
         applicationId "io.github.rattenlord.chartraten"
         minSdk 24
         targetSdk 36
-        versionCode 7
-        versionName "1.4.1"
+        versionCode 8
+        versionName "1.4.2"
     }
     signingConfigs {
         release {
@@ -33,7 +33,10 @@ android {
             if (schluesselDatei.exists()) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
+            // R8: Code verkleinern und Ressourcen entfernen; mapping.txt entsteht unter app/build/outputs/mapping/release/
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {
@@ -44,6 +47,8 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    // Randlos-Anzeige (WindowCompat, Insets)
+    implementation 'androidx.core:core:1.13.1'
     // Hinweis auf neue Version im Play Store (Popup beim Start)
     implementation 'com.google.android.play:app-update:2.1.0'
 }

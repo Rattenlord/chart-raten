@@ -48,4 +48,4 @@ Hinweis: nur zum Spielen, keine Anlageberatung.
 ## Grafiken
 - Icon 512x512: ../icon-512.png
 - Feature-Grafik 1024x500: feature-grafik.png
-- Screenshots Telefon 1080x1920: screenshot-1.png bis screenshot-3.png
+- Screenshots Telefon 1080x1920: screenshot-1.png bis screenshot-5.png (Hauptmenü, Daily Challenge Linie, Daily Challenge Kerzen, Nächste Kerze, Rangliste mit Beispielnamen)

@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -16,6 +17,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import com.google.android.play.core.appupdate.AppUpdateInfo;
@@ -36,8 +42,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Window fenster = getWindow();
-        fenster.setStatusBarColor(Color.parseColor("#0f1419"));
-        fenster.setNavigationBarColor(Color.parseColor("#0f1419"));
+        // Randlos (Edge-to-Edge): das Fenster zeichnet hinter die Systemleisten, der dunkle Hintergrund kommt vom Fenster
+        WindowCompat.setDecorFitsSystemWindows(fenster, false);
+        fenster.setBackgroundDrawable(new ColorDrawable(Color.parseColor("#0f1419")));
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0f1419"));
@@ -70,12 +77,16 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        // Systemleisten nicht ueberlappen lassen (ab Android 15 sonst Edge-to-Edge)
-        web.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets;
+        // Inhalt nicht unter Systemleisten und Display-Ausschnitt schieben: die Insets werden als Padding gesetzt
+        ViewCompat.setOnApplyWindowInsetsListener(web, (v, insets) -> {
+            Insets rand = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(rand.left, rand.top, rand.right, rand.bottom);
+            return WindowInsetsCompat.CONSUMED;
         });
+        // Dunkler Hintergrund: Symbole in Status- und Navigationsleiste hell
+        WindowInsetsControllerCompat leisten = WindowCompat.getInsetsController(fenster, web);
+        leisten.setAppearanceLightStatusBars(false);
+        leisten.setAppearanceLightNavigationBars(false);
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
