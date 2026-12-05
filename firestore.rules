@@ -43,7 +43,7 @@ service cloud.firestore {
       let d = request.resource.data;
       let ms = request.time.toMillis();
       let p = get(profilPfad(request.auth.uid)).data;
-      return d.keys().hasOnly(['uid', 'name', 'land', 'kontinent', 'region', 'stadt', 'tag', 'woche', 'kat', 'art', 'punkte', 'richtig', 'zeit'])
+      return d.keys().hasOnly(['uid', 'name', 'land', 'kontinent', 'region', 'stadt', 'tag', 'woche', 'kat', 'art', 'punkte', 'richtig', 'n', 'sek', 'serie', 'zeit'])
         && d.uid == request.auth.uid
         && d.name == p.name && d.land == p.land && d.kontinent == p.kontinent
         && d.region == p.region && d.stadt == p.stadt
@@ -53,6 +53,9 @@ service cloud.firestore {
         && d.art in ['name', 'kerze']
         && d.punkte is int && d.punkte >= 0 && d.punkte <= 90
         && d.richtig is int && d.richtig >= 0 && d.richtig <= 15
+        && d.n is int && d.n >= 1 && d.n <= 15 && d.richtig <= d.n
+        && d.sek is int && d.sek >= 0 && d.sek <= 30 * d.n
+        && d.serie is int && d.serie >= 0 && d.serie <= d.richtig
         && d.zeit == request.time
         && id == string(d.tag) + '_' + d.kat + '_' + d.art + '_' + request.auth.uid;
     }
@@ -71,7 +74,12 @@ service cloud.firestore {
       let ep = /databases/$(database)/documents/ergebnisse/$(d.letzte);
       let e = getAfter(ep).data;
       let alt = resource == null ? {'punkte': 0, 'tage': 0} : resource.data;
-      return d.keys().hasOnly(['uid', 'zr', 'name', 'land', 'kontinent', 'region', 'stadt', 'punkte', 'tage', 'letzte'])
+      // Bestandsprofile haben n, k, sek, serie noch nicht: get() mit 0 als Vorgabe
+      let n0 = alt.get('n', 0);
+      let k0 = alt.get('k', 0);
+      let s0 = alt.get('sek', 0);
+      let b0 = alt.get('serie', 0);
+      return d.keys().hasOnly(['uid', 'zr', 'name', 'land', 'kontinent', 'region', 'stadt', 'punkte', 'tage', 'letzte', 'n', 'k', 'sek', 'serie'])
         && d.uid == request.auth.uid
         && d.name == p.name && d.land == p.land && d.kontinent == p.kontinent
         && d.region == p.region && d.stadt == p.stadt
@@ -81,7 +89,10 @@ service cloud.firestore {
         && (d.zr == 'a' || d.zr == 'w' + string(e.woche))
         && id == d.zr + '_' + request.auth.uid
         && d.punkte == alt.punkte + e.punkte
-        && d.tage == alt.tage + 1;
+        && d.tage == alt.tage + 1
+        && d.n == n0 + e.n && d.k == k0 + e.richtig && d.sek == s0 + e.sek
+        && d.k <= d.n && d.sek <= 30 * d.n
+        && d.serie == (e.serie > b0 ? e.serie : b0);
     }
 
     match /summen/{id} {

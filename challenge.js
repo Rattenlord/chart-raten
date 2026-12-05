@@ -295,6 +295,8 @@ Z.challengeAbbruch = () => {
   if (!confirm("Challenge abbrechen? Sie zählt dann nicht, du kannst sie heute noch einmal starten.")) return;
   ansicht("frei");
 };
+// laengste Folge richtiger Antworten in einem Spiel
+const besteSerie = log => { let b = 0, s = 0; for (const l of log) { s = l.richtig ? s + 1 : 0; b = Math.max(b, s); } return b; };
 Z.challengeEnde = async () => {
   const c = S.challenge, r = S.log.filter(l => l.richtig).length, punkte = S.punkte;
   const g = gespielt(); g[chSchluessel(c.tag, c.slug, c.art)] = { punkte, richtig: r, gesendet: false }; speichern("cr_challenges", g);
@@ -310,7 +312,7 @@ Z.challengeEnde = async () => {
   $("endText").textContent = `Daily Challenge: ${punkte} Punkte, ${r} von ${CH_RUNDEN} richtig`;
   $("endTabelle").innerHTML = log.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td>${l.richtig ? ik("check", "gruen") + " +" + l.gewinn : ik("kreuz", "rot")}</td></tr>`).join("")
     + `<tr><td colspan="3" class="leise">+${bonus} XP, ${ik("flamme", "rot")} ${ST.streak} ${ST.streak === 1 ? "Tag" : "Tage"} Streak. <span id="sendStatus">Sende Wertung …</span></td></tr>`;
-  const rest = lesen("cr_ausstehend", []); rest.push({ tag: c.tag, kat: c.slug, art: c.art, punkte, richtig: r }); speichern("cr_ausstehend", rest);
+  const rest = lesen("cr_ausstehend", []); rest.push({ tag: c.tag, kat: c.slug, art: c.art, punkte, richtig: r, n: log.length, sek: log.reduce((s, l) => s + (l.sek || 0), 0), serie: besteSerie(log) }); speichern("cr_ausstehend", rest);
   const ok = await ausstehendSenden();
   const el = $("sendStatus"); if (el) el.textContent = ok ? "Wertung gesendet, du bist in der Rangliste." : (lesen("cr_profil", null) ? OFFLINE_TEXT : "Für die Rangliste: dort ein Profil anlegen, die Wertung wird dann nachgereicht.");
   if (ok) weltrangHolen(true);
@@ -334,17 +336,17 @@ async function ausstehendSenden() {
 
 // ---------- Weltrang (Allzeit-Summe) mit Verlauf über 7 Tage ----------
 async function weltrangHolen(neu) {
-  const v = lesen("cr_rangverlauf", {}), t = tagHeute();
+  const v = lesen("cr_rangverlauf2", {}), t = tagHeute();
   if (!neu && v[t]) return leiste();
   try {
     await verbinden(); if (!RG.profil) return;
     const r = await rangLaden().then(R => R.weltrang());
-    if (r) { v[t] = r; Object.keys(v).forEach(k => { if (+k < t - 30) delete v[k]; }); speichern("cr_rangverlauf", v); }
+    if (r) { v[t] = r; Object.keys(v).forEach(k => { if (+k < t - 30) delete v[k]; }); speichern("cr_rangverlauf2", v); }
   } catch {}
   leiste();
 }
 function weltrangText() {
-  const v = lesen("cr_rangverlauf", {}), t = tagHeute(), jetzt = v[t] || v[Object.keys(v).map(Number).sort((a, b) => b - a)[0]];
+  const v = lesen("cr_rangverlauf2", {}), t = tagHeute(), jetzt = v[t] || v[Object.keys(v).map(Number).sort((a, b) => b - a)[0]];
   if (!jetzt) return "";
   const alt = Object.keys(v).map(Number).filter(k => k >= t - 7 && k < t).sort((a, b) => a - b)[0];
   let trend = "";
@@ -377,7 +379,7 @@ function rgKopf() {
     b.textContent = w === "kontinent" && p ? KONT_NAME[p.kontinent] : w === "land" && p ? landName(p.land) : w === "region" && p && p.region ? ohnePrefix(p.region) : w === "stadt" && p && p.stadt ? ohnePrefix(p.stadt) : t;
     b.onclick = () => { rg.scope = w; rgKopf(); rgLaden(); }; s.appendChild(b);
   });
-  const v = lesen("cr_rangverlauf", {}), w = weltrangText();
+  const v = lesen("cr_rangverlauf2", {}), w = weltrangText();
   $("rgIch").innerHTML = p ? (w ? `Du: ${flagge(p.land)} <b>${esc(p.name)}</b>${w}` : "") : '<div class="leise">Die Rangliste sehen alle. Für einen eigenen Platz: Daily Challenge spielen und unten ein Profil anlegen.</div>';
 }
 async function rgLaden() {
@@ -390,7 +392,7 @@ async function rgLaden() {
     if (!zeilen.length) { box.innerHTML = '<div class="leise">Noch keine Einträge. Sei die Erste oder der Erste!</div>'; return; }
     box.innerHTML = "<table>" + zeilen.map((z, i) => {
       const ich = RG.uid === z.uid, wo = [ohnePrefix(z.stadt), landName(z.land)].filter(Boolean).join(", ");
-      return `<tr class="${ich ? "ich" : ""}"><td>${i + 1}</td><td>${flagge(z.land)} ${esc(z.name)}${ich ? " (du)" : ""}</td><td class="leise">${esc(wo)}</td><td><b>${z.punkte}</b></td></tr>`;
+      return `<tr class="${ich ? "ich" : ""}"><td>${i + 1}</td><td>${flagge(z.land)} ${esc(z.name)}${ich ? " (du)" : ""}</td><td class="leise">${esc(wo)}</td><td class="rgscore"><b>${z.score}</b>${z.quotePro === null ? "" : `<div class="leise klein">${z.quotePro} % · Ø ${z.avgSek.toFixed(1).replace(".", ",")} s · ${ik("flamme", "rot")} ${z.serie}</div>`}</td></tr>`;
     }).join("") + "</table>";
   } catch (e) {
     box.innerHTML = `<div class="leise">${/index/i.test(String(e && e.message)) ? "Die Rangliste wird gerade vorbereitet. Bitte in einigen Minuten noch einmal ansehen." : OFFLINE_TEXT}</div>`;

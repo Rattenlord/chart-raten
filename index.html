@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
-  :root { --bg:#0f1419; --karte:#1a2129; --rand:#2a333d; --text:#e6e9ec; --leise:#8b96a3; --gruen:#2ecc71; --rot:#e74c3c; --akzent:#4aa3ff; }
+  :root { --bg:#0f1419; --karte:#1a2129; --rand:#2a333d; --text:#e6e9ec; --leise:#8b96a3; --gruen:#2ecc71; --rot:#e74c3c; --akzent:#2ecc71; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
   main { max-width:900px; margin:0 auto; padding:20px; }
@@ -17,9 +17,9 @@
   .karte { background:var(--karte); border:1px solid var(--rand); border-radius:12px; padding:18px; margin-top:16px; }
   .reihe { display:flex; flex-wrap:wrap; gap:8px; }
   .chip { padding:8px 14px; border:1px solid var(--rand); border-radius:20px; cursor:pointer; user-select:none; background:transparent; color:var(--text); font-size:15px; }
-  .chip.an { background:var(--akzent); border-color:var(--akzent); color:#fff; }
+  .chip.an { background:var(--akzent); border-color:var(--akzent); color:#0d1117; }
   h3 { margin:0 0 10px; font-size:15px; color:var(--leise); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
-  button.gross { padding:12px 22px; font-size:17px; border:0; border-radius:10px; background:var(--akzent); color:#fff; cursor:pointer; }
+  button.gross { padding:12px 22px; font-size:17px; border:0; border-radius:10px; background:var(--akzent); color:#0d1117; cursor:pointer; }
   button.gross:disabled { opacity:.4; cursor:default; }
   canvas { width:100%; height:360px; display:block; }
   .kopf { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -27,7 +27,7 @@
   .wahl { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
   .wahl button { padding:14px; font-size:16px; border:1px solid var(--rand); border-radius:10px; background:#222b35; color:var(--text); cursor:pointer; }
   .wahl button:hover:not(:disabled) { border-color:var(--akzent); }
-  .wahl button.richtig { background:var(--gruen); border-color:var(--gruen); color:#fff; }
+  .wahl button.richtig { background:var(--gruen); border-color:var(--gruen); color:#0d1117; }
   .wahl button.falsch { background:var(--rot); border-color:var(--rot); color:#fff; }
   input[type=text] { width:100%; padding:14px; font-size:17px; border-radius:10px; border:1px solid var(--rand); background:#222b35; color:var(--text); }
   .vorschlaege { margin-top:6px; }
@@ -61,7 +61,8 @@
   .abz { border:1px solid var(--rand); border-radius:10px; padding:10px; opacity:.45; text-align:center; }
   .abz.da { opacity:1; border-color:var(--akzent); }
   .abz .sym { font-size:30px; line-height:1; color:var(--gruen); } .abz .sym .ik { width:30px; height:30px; margin:0; } .abz .sym .ik.zu { color:var(--leise); }
-  tr.ich td { background:rgba(74,163,255,.15); }
+  .klein { font-size:11px; white-space:nowrap; } .klein .ik { width:11px; height:11px; vertical-align:-1px; } td.rgscore { text-align:right; }
+  tr.ich td { background:rgba(46,204,113,.15); }
   .freund { padding:4px 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
   .overlay.versteckt { display:none; }
@@ -452,7 +453,7 @@ function naechste() {
   S.nr++;
   if (wahl.spielart === "kerze") return naechsteKerze(wert);
   $("kerzenkopf").classList.add("versteckt"); $("kerzenwahl").classList.add("versteckt");
-  S.akt = { wert, punkte: ausschnitt(wert.punkte), jahre: false, kat: false, preis: false, abzug: 0, fertig: false };
+  S.akt = { wert, punkte: ausschnitt(wert.punkte), jahre: false, kat: false, preis: false, abzug: 0, fertig: false, t0: performance.now() };
   $("runde").textContent = S.runden > 999 ? S.nr : `${S.nr} / ${S.runden}`;
   $("ergebnis").innerHTML = ""; $("weiter").classList.add("versteckt");
   ["hilfeJahre", "hilfeKategorie", "hilfePreis"].forEach(id => $(id).disabled = false);
@@ -523,11 +524,13 @@ $("eingabe").onkeydown = ev => {
 };
 function raten() { if (!S.akt.fertig && $("eingabe").value.trim()) aufloesen(passt($("eingabe").value, S.akt.wert)); }
 
+// Antwortzeit ab Anzeige des Charts bis zur Antwort, auf 30 s gedeckelt (Tipps zaehlen nicht extra, wer traeumt, verzerrt nichts)
+function antwortSek(a) { return Math.min(30, Math.max(0, (performance.now() - (a.t0 || performance.now())) / 1000)); }
 function aufloesen(richtig, knopf) {
   const a = S.akt; if (a.fertig) return; a.fertig = true;
   const gewinn = richtig ? Math.max(1, 3 - a.abzug + Math.min(S.serie, 3)) : 0;
   S.punkte += gewinn; S.serie = richtig ? S.serie + 1 : 0;
-  S.log.push({ name: a.wert.name, richtig, gewinn });
+  S.log.push({ name: a.wert.name, richtig, gewinn, sek: antwortSek(a) });
   Z.runde(richtig, gewinn, a.wert, false);
   if (knopf !== undefined) $("antwortVier").querySelectorAll("button").forEach(b => {
     b.disabled = true; if (b.dataset.richtig) b.classList.add("richtig"); else if (b === knopf) b.classList.add("falsch");
@@ -623,7 +626,7 @@ function zeichnen() {
       letztes = j;
     });
   }
-  if (a.kat) { g.textAlign = "left"; g.fillStyle = "#4aa3ff"; g.fillText(a.wert.kategorien.join(" · "), links, 16); }
+  if (a.kat) { g.textAlign = "left"; g.fillStyle = "#2ecc71"; g.fillText(a.wert.kategorien.join(" · "), links, 16); }
   if (istKerze) {
     const breite = Math.max(1, schritt * 0.7);
     p.forEach((x, i) => {
@@ -678,7 +681,7 @@ function naechsteKerze(wert) {
   const n = Math.min(cut, 40 + (rnd() * 21 | 0));          // 40 bis 60 sichtbare Kerzen
   const echt = p[cut];
   const optionen = mischen([{ k: echt, echt: true }, ...faelschungen(p, cut, echt).map(k => ({ k, echt: false }))]);
-  S.akt = { wert, punkte: p, cut, n, echt, optionen, fertig: false, abzug: 0 };
+  S.akt = { wert, punkte: p, cut, n, echt, optionen, fertig: false, abzug: 0, t0: performance.now() };
   $("runde").textContent = S.runden > 999 ? S.nr : `${S.nr} / ${S.runden}`;
   $("ergebnis").innerHTML = ""; $("weiter").classList.add("versteckt");
   $("antwortVier").classList.add("versteckt"); $("antwortFrei").classList.add("versteckt");
@@ -699,7 +702,7 @@ function aufloesenKerze(richtig, knopf) {
   const a = S.akt; if (a.fertig) return; a.fertig = true;
   const gewinn = richtig ? Math.max(1, 3 - a.abzug + Math.min(S.serie, 3)) : 0;
   S.punkte += gewinn; S.serie = richtig ? S.serie + 1 : 0;
-  S.log.push({ name: a.wert.name, richtig, gewinn });
+  S.log.push({ name: a.wert.name, richtig, gewinn, sek: antwortSek(a) });
   Z.runde(richtig, gewinn, a.wert, true);
   $("kerzenwahl").querySelectorAll("button").forEach(b => {
     b.disabled = true; if (b.dataset.richtig) b.classList.add("richtig"); else if (b === knopf) b.classList.add("falsch");
@@ -749,9 +752,9 @@ function zeichneKerze() {
   if (a.fertig) {
     extra.forEach((x, i) => kerzeMalen(g, X(a.n + i), breite, Y, x));
     const e = a.echt, bx = X(a.n);
-    g.strokeStyle = "#4aa3ff"; g.lineWidth = 2; g.setLineDash([]);
+    g.strokeStyle = "#2ecc71"; g.lineWidth = 2; g.setLineDash([]);
     g.strokeRect(bx - schritt / 2, Y(e[2]) - 4, schritt, Y(e[3]) - Y(e[2]) + 8);
-    g.fillStyle = "#4aa3ff"; g.font = "12px system-ui"; g.textAlign = "center";
+    g.fillStyle = "#2ecc71"; g.font = "12px system-ui"; g.textAlign = "center";
     g.fillText("echt", bx, Math.max(11, Y(e[2]) - 9));
   } else {
     g.strokeStyle = "#8b96a3"; g.lineWidth = 1.5; g.setLineDash([5, 4]);
