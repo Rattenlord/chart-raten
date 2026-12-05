@@ -1,6 +1,8 @@
 package io.github.rattenlord.chartraten;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -16,8 +18,19 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import com.google.android.play.core.appupdate.AppUpdateInfo;
+import com.google.android.play.core.appupdate.AppUpdateManager;
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.UpdateAvailability;
+
 public class MainActivity extends Activity {
     private WebView web;
+    private AppUpdateManager aktualisierer;
+    private static final int UPDATE_ANFRAGE = 4711;
+    // "Spaeter" gedrueckt: dieselbe Version erst nach einem Tag wieder anbieten
+    private static final long PAUSE_NACH_SPAETER_MS = 24L * 60 * 60 * 1000;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,6 +82,57 @@ public class MainActivity extends Activity {
         } else {
             web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         }
+        aufNeueVersionPruefen();
+    }
+
+    // Fragt Google Play, ob eine neuere Version bereitsteht, und zeigt dann ein Popup
+    private void aufNeueVersionPruefen() {
+        try {
+            aktualisierer = AppUpdateManagerFactory.create(this);
+            aktualisierer.getAppUpdateInfo().addOnSuccessListener(info -> {
+                if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return;
+                if (!info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) return;
+                SharedPreferences ab = getSharedPreferences("update", MODE_PRIVATE);
+                int version = info.availableVersionCode();
+                long spaeter = ab.getLong("spaeter_" + version, 0);
+                if (System.currentTimeMillis() - spaeter < PAUSE_NACH_SPAETER_MS) return;
+                if (isFinishing()) return;
+                new AlertDialog.Builder(this)
+                        .setTitle("Neue Version verfügbar")
+                        .setMessage("Eine neue Version von Chart Guesser ist im Play Store. Jetzt aktualisieren?")
+                        .setPositiveButton("Aktualisieren", (d, w) -> updateStarten(info))
+                        .setNegativeButton("Später", (d, w) -> ab.edit().putLong("spaeter_" + version, System.currentTimeMillis()).apply())
+                        .show();
+            });
+        } catch (RuntimeException e) {
+            // ohne Play Store (zum Beispiel Emulator ohne Google-Dienste): kein Hinweis
+        }
+    }
+
+    private void updateStarten(AppUpdateInfo info) {
+        try {
+            aktualisierer.startUpdateFlowForResult(info, this,
+                    AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build(), UPDATE_ANFRAGE);
+        } catch (Exception e) {
+            // Play-Ablauf liess sich nicht starten: Store-Seite oeffnen
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName())));
+            } catch (ActivityNotFoundException e2) {
+                // kein Store installiert
+            }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Ein begonnenes Update nach Rueckkehr in die App fortsetzen
+        if (aktualisierer == null) return;
+        aktualisierer.getAppUpdateInfo().addOnSuccessListener(info -> {
+            if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
+                updateStarten(info);
+            }
+        });
     }
 
     @Override

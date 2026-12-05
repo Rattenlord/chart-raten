@@ -5,20 +5,27 @@ Paket: io.github.rattenlord.chartraten
 Kategorie: Spiele > Quiz
 Inhaltsfreigabe: alle Altersstufen (keine Gewalt, keine Kaeufe, keine Werbung)
 Datenschutz-URL: https://rattenlord.github.io/chart-raten/datenschutz.html
-Datensicherheit (Formular): keine Daten erhoben, keine Daten geteilt. Hinweis: die App laedt beim Start oeffentliche Kursdateien von GitHub Pages (GitHub sieht dabei technisch die IP-Adresse); es werden keine personenbezogenen Daten gesendet oder gespeichert. Berechtigung: INTERNET (nur dafuer).
+Datensicherheit (Formular): seit 1.3.0 siehe datensicherheit-1.3.md (Spitzname und Nutzer-ID fuer die Rangliste). Frueher: keine Daten erhoben. Hinweis: die App laedt beim Start oeffentliche Kursdateien von GitHub Pages (GitHub sieht dabei technisch die IP-Adresse); es werden keine personenbezogenen Daten gesendet oder gespeichert. Berechtigung: INTERNET (nur dafuer).
 Werbung: nein. In-App-Kaeufe: nein. Zielgruppe: ab 13 (Finanzthema, kein Kinderspiel)
 
 ## Kurzbeschreibung (max. 80 Zeichen)
-Erkennst du den Wert am Chart? Aktien, Krypto, Währungen, Gold, Öl und mehr.
+Erkennst du den Wert am Chart? Daily Challenge, Rangliste, Aktien, Krypto, Gold
 
 ## Vollstaendige Beschreibung
 Du siehst einen Kursverlauf ohne Namen und ohne Preise. Welche Aktie, welcher Rohstoff, welcher Index steckt dahinter?
 
-Neu: die Spielart „Nächste Kerze“. Du siehst den Chart bis zu einer Woche und tippst, wie die nächste Wochenkerze aussieht.
+Neu: die Daily Challenge. Jeden Tag 15 Charts, für alle Spieler gleich. Vergleiche dich in der Rangliste mit der Welt, deinem Land, deiner Stadt oder deinen Freunden.
+
+Daily Challenge und Rangliste:
+• Jeden Tag 15 neue Charts, für alle gleich
+• Rangliste für heute, diese Woche und für immer
+• Welt, Kontinent, Land, Region, Stadt oder nur deine Freunde
+• Stufen, XP, Serien und 23 Abzeichen
+• Für die Rangliste reicht ein Spitzname, kein Konto nötig
 
 Wähle, was drankommt:
+• Nasdaq 100, S&P 500 und Dow Jones 30 komplett
 • DAX 40, MDAX, Euro Stoxx 50
-• S&P 500 und Nasdaq 100 komplett
 • US-Aktien und Tech-Aktien
 • Indizes weltweit
 • Krypto: die 200 größten Coins
@@ -27,13 +34,14 @@ Wähle, was drankommt:
 • Rohstoffe: Öl, Gas, Kupfer, Weizen, Kaffee, Kakao und mehr
 
 So spielst du:
+• Ein Tipp aufs Hauptmenü, und es geht los
 • 4 Antworten zur Auswahl oder frei eintippen
+• Linie oder Kerzen, mitten im Spiel umschaltbar
 • Zeitraum 1, 3, 5 oder 10 Jahre, oder ein zufälliger Ausschnitt
-• Linienchart oder Kerzenchart
+• Spielart „Nächste Kerze“: Du siehst einen Kursverlauf und wählst aus vier Kerzen die echte nächste Wochenkerze
 • Tipps (Jahre, Kategorie, Kurse) kosten Punkte, Serien bringen Bonus
-• Bestenliste mit deinem Rekord je Einstellung
 
-Rund 980 Werte. Die Kurse werden jede Woche aufgefrischt und beim Start geladen (ohne Netz spielst du mit dem eingebauten Stand). Ohne Konto, ohne Werbung, ohne Tracking.
+Rund 1.000 Werte. Die Kurse werden jede Woche aufgefrischt und beim Start geladen (ohne Netz spielst du mit dem eingebauten Stand). Ohne Werbung, ohne Tracking.
 
 Hinweis: nur zum Spielen, keine Anlageberatung.
 

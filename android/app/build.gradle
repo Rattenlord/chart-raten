@@ -15,8 +15,8 @@ android {
         applicationId "io.github.rattenlord.chartraten"
         minSdk 24
         targetSdk 36
-        versionCode 6
-        versionName "1.4.0"
+        versionCode 7
+        versionName "1.4.1"
     }
     signingConfigs {
         release {
@@ -44,6 +44,8 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    // Hinweis auf neue Version im Play Store (Popup beim Start)
+    implementation 'com.google.android.play:app-update:2.1.0'
 }
 
 // Web-Dateien beim Bau aus dem Elternordner holen
