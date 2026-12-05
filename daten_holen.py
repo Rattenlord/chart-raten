@@ -113,25 +113,32 @@ KATEGORIEN = {
         "399001.SZ": "Shenzhen Component", "^DJT": "Dow Jones Transport", "^DJU": "Dow Jones Utilities",
         "^NYA": "NYSE Composite", "^W5000": "Wilshire 5000", "^FTMC": "FTSE 250", "^J203.JO": "JSE All Share",
     },
+    # Nur echte Metallpreise (Futures in US-Dollar je Feinunze), keine Minenaktien und keine ETFs.
+    # Euro-Reihen (z. B. Gold in Euro) fehlen mit Absicht: Im Vier-Antworten-Modus waeren Gold (USD) und
+    # Gold (EUR) kaum zu unterscheiden, die Antwort waere Raten.
     "Edelmetalle": {
-        "GC=F": "Gold", "SI=F": "Silber", "PL=F": "Platin", "PA=F": "Palladium",
-        "4GLD.DE": "Gold in Euro (Xetra-Gold)", "GDX": "Goldminen (ETF)", "GDXJ": "Kleine Goldminen (ETF)",
-        "SIL": "Silberminen (ETF)", "SILJ": "Kleine Silberminen (ETF)", "PPLT": "Platin (ETF)",
+        "GC=F": "Gold (USD je Unze)", "SI=F": "Silber (USD je Unze)",
+        "PL=F": "Platin (USD je Unze)", "PA=F": "Palladium (USD je Unze)",
     },
-    # Alles, was Yahoo als physischen Future (=F) liefert. Mikro-, Mini- und Finanzkontrakte
-    # (Zinsen, Indizes, Devisen) gehoeren nicht hierher, ETFs und Minenaktien ebenso nicht.
+    # Nur Futures (=F), die Yahoo als Rohstoffpreis liefert. Mikro-, Mini- und Finanzkontrakte
+    # (Zinsen, Indizes, Devisen) gehoeren nicht hierher, ETFs, ETCs und Minenaktien ebenso nicht.
     "Rohstoffe": {
-        "CL=F": "Rohöl WTI", "BZ=F": "Rohöl Brent", "NG=F": "Erdgas", "HO=F": "Heizöl", "RB=F": "Benzin",
-        "HG=F": "Kupfer", "ALI=F": "Aluminium", "HRC=F": "Stahl", "TIO=F": "Eisenerz", "MTF=F": "Kohle",
-        "ZW=F": "Weizen", "KE=F": "Winterweizen", "ZC=F": "Mais", "ZS=F": "Sojabohnen",
-        "ZM=F": "Sojaschrot", "ZL=F": "Sojaöl", "ZO=F": "Hafer", "ZR=F": "Reis", "LBR=F": "Holz",
-        "KC=F": "Kaffee", "CC=F": "Kakao", "SB=F": "Zucker", "CT=F": "Baumwolle", "OJ=F": "Orangensaft",
-        "LE=F": "Lebendrind", "GF=F": "Mastrind", "HE=F": "Magerschwein",
-        "DC=F": "Milch", "GNF=F": "Magermilchpulver", "CB=F": "Butter", "EH=F": "Ethanol",
-        "GDK=F": "Milch Klasse IV", "CSC=F": "Käse", "TTF=F": "Erdgas TTF (Europa)", "NBP=F": "Erdgas UK (NBP)",
-        # Ohne Future bei Yahoo: ETC oder ETF als Stellvertreter
-        "NICK.L": "Nickel", "ZINC.L": "Zink", "URA": "Uran (ETF)", "LIT": "Lithium (ETF)",
-        "REMX": "Seltene Erden (ETF)", "WOOD": "Holz und Forst (ETF)",
+        "CL=F": "Rohöl WTI (USD je Fass)", "BZ=F": "Rohöl Brent (USD je Fass)", "NG=F": "Erdgas (USD je MMBtu)",
+        "HO=F": "Heizöl (USD je Gallone)", "RB=F": "Benzin (USD je Gallone)",
+        "HG=F": "Kupfer (USD je Pfund)", "ALI=F": "Aluminium (USD je Tonne)", "HRC=F": "Stahl (USD je Tonne)",
+        "TIO=F": "Eisenerz (USD je Tonne)",
+        "ZW=F": "Weizen (US-Cent je Scheffel)", "KE=F": "Winterweizen (US-Cent je Scheffel)",
+        "ZC=F": "Mais (US-Cent je Scheffel)", "ZS=F": "Sojabohnen (US-Cent je Scheffel)",
+        "ZM=F": "Sojaschrot (USD je Tonne)", "ZL=F": "Sojaöl (US-Cent je Pfund)",
+        "ZO=F": "Hafer (US-Cent je Scheffel)", "ZR=F": "Reis (USD je 100 Pfund)", "LBR=F": "Holz (USD je 1.000 Brettfuß)",
+        "KC=F": "Kaffee (US-Cent je Pfund)", "CC=F": "Kakao (USD je Tonne)", "SB=F": "Zucker (US-Cent je Pfund)",
+        "CT=F": "Baumwolle (US-Cent je Pfund)", "OJ=F": "Orangensaft (US-Cent je Pfund)",
+        "LE=F": "Lebendrind (US-Cent je Pfund)", "GF=F": "Mastrind (US-Cent je Pfund)",
+        "HE=F": "Magerschwein (US-Cent je Pfund)",
+        "DC=F": "Milch (USD je 100 Pfund)", "GNF=F": "Magermilchpulver (US-Cent je Pfund)",
+        "CB=F": "Butter (US-Cent je Pfund)",
+        "GDK=F": "Milch Klasse IV (USD je 100 Pfund)", "CSC=F": "Käse (USD je Pfund)",
+        "TTF=F": "Erdgas TTF (EUR je MWh)", "NBP=F": "Erdgas UK NBP (Pence je Therm)",
     },
     "Krypto": {
         "BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "SOL-USD": "Solana", "XRP-USD": "XRP",
@@ -711,7 +718,7 @@ def main():
         werte = mit_vorhandenen_mischen(werte, nur_kats)
 
     # Schutz gegen stilles Schrumpfen
-    alt = bisherige_anzahl()
+    alt = None if "--umbau" in sys.argv else bisherige_anzahl()  # --umbau: Kategorie wurde absichtlich verkleinert (einmalig)
     neu = {k: sum(1 for w in werte if k in w["kategorien"]) for k in REIHENFOLGE}
     if alt:
         probleme = []
