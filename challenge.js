@@ -131,38 +131,38 @@ const stufeVon = xp => Math.floor(Math.sqrt(xp / 50)) + 1;
 const streakAktuell = () => ST.letzterTag >= tagHeute() - 1 ? ST.streak : 0;
 
 const ABZEICHEN = [
-  ["start", "🎬", "Erste Runde", "Eine Runde gespielt", s => s.runden >= 1],
-  ["serie5", "🔥", "Heißer Lauf", "5 richtige Antworten in Folge", s => s.besteSerie >= 5],
-  ["serie10", "🔥", "Läuft bei dir", "10 richtige Antworten in Folge", s => s.besteSerie >= 10],
-  ["serie25", "☄️", "Unaufhaltsam", "25 richtige Antworten in Folge", s => s.besteSerie >= 25],
-  ["tage3", "📅", "Dranbleiber", "3 Tage Streak", s => s.besteStreak >= 3],
-  ["tage7", "🗓️", "Wochenläufer", "7 Tage Streak", s => s.besteStreak >= 7],
-  ["tage30", "🏔️", "Monatsmarathon", "30 Tage Streak", s => s.besteStreak >= 30],
-  ["kats", "🧭", "Alles gesehen", "In jeder Kategorie gespielt", s => IDX && IDX.kategorien.length > 0 && IDX.kategorien.every(k => s.kats[k.name])],
-  ["r100", "💯", "100 Runden", "100 Runden gespielt", s => s.runden >= 100],
-  ["r500", "🎯", "500 Runden", "500 Runden gespielt", s => s.runden >= 500],
-  ["r1000", "👑", "1000 Runden", "1000 Runden gespielt", s => s.runden >= 1000],
-  ["ch1", "⭐", "Erste Challenge", "Eine Tägliche Challenge beendet", s => s.challenges >= 1],
-  ["ch10", "🌟", "10 Challenges", "10 Tägliche Challenges beendet", s => s.challenges >= 10],
-  ["ch50", "🏆", "50 Challenges", "50 Tägliche Challenges beendet", s => s.challenges >= 50],
-  ["beide", "🎭", "Zwei Spielarten", "Beide Spielarten gespielt (Welcher Wert? und Nächste Kerze)", s => s.arten.name && s.arten.kerze],
-  ["perfekt", "💎", "Perfekt", "Alle 15 Antworten einer Daily Challenge richtig", s => s.perfekt >= 1],
-  ["p50", "🚀", "Über 50", "50 Punkte oder mehr in einer Challenge", s => s.besterTag >= 50],
-  ["kerze20", "🕯️", "Kerzenleser", "20 Kerzen richtig vorhergesagt", s => s.kerzeRichtig >= 20],
-  ["krypto25", "🪙", "Krypto-Kenner", "25 Krypto-Werte richtig erkannt", s => s.kryptoRichtig >= 25],
-  ["stufe5", "🥉", "Stufe 5", "Stufe 5 erreicht", s => stufeVon(s.xp) >= 5],
-  ["stufe10", "🥇", "Stufe 10", "Stufe 10 erreicht", s => stufeVon(s.xp) >= 10],
-  ["freund", "🤝", "Erster Freund", "Einen Freund hinzugefügt", s => s.freunde >= 1],
-  ["profil", "🪪", "Im Spiel", "Profil für die Rangliste angelegt", s => s.profil >= 1]
+  ["start", "play", "Erste Runde", "Eine Runde gespielt", s => s.runden >= 1],
+  ["serie5", "flamme", "Heißer Lauf", "5 richtige Antworten in Folge", s => s.besteSerie >= 5],
+  ["serie10", "blitz", "Läuft bei dir", "10 richtige Antworten in Folge", s => s.besteSerie >= 10],
+  ["serie25", "hoch", "Unaufhaltsam", "25 richtige Antworten in Folge", s => s.besteSerie >= 25],
+  ["tage3", "kalender", "Dranbleiber", "3 Tage Streak", s => s.besteStreak >= 3],
+  ["tage7", "kalenderhaken", "Wochenläufer", "7 Tage Streak", s => s.besteStreak >= 7],
+  ["tage30", "berg", "Monatsmarathon", "30 Tage Streak", s => s.besteStreak >= 30],
+  ["kats", "kompass", "Alles gesehen", "In jeder Kategorie gespielt", s => IDX && IDX.kategorien.length > 0 && IDX.kategorien.every(k => s.kats[k.name])],
+  ["r100", "raute", "100 Runden", "100 Runden gespielt", s => s.runden >= 100],
+  ["r500", "ziel", "500 Runden", "500 Runden gespielt", s => s.runden >= 500],
+  ["r1000", "krone", "1000 Runden", "1000 Runden gespielt", s => s.runden >= 1000],
+  ["ch1", "stern", "Erste Challenge", "Eine Tägliche Challenge beendet", s => s.challenges >= 1],
+  ["ch10", "sonne", "10 Challenges", "10 Tägliche Challenges beendet", s => s.challenges >= 10],
+  ["ch50", "pokal", "50 Challenges", "50 Tägliche Challenges beendet", s => s.challenges >= 50],
+  ["beide", "kreise", "Zwei Spielarten", "Beide Spielarten gespielt (Welcher Wert? und Nächste Kerze)", s => s.arten.name && s.arten.kerze],
+  ["perfekt", "diamant", "Perfekt", "Alle 15 Antworten einer Daily Challenge richtig", s => s.perfekt >= 1],
+  ["p50", "steigend", "Über 50", "50 Punkte oder mehr in einer Challenge", s => s.besterTag >= 50],
+  ["kerze20", "kerze", "Kerzenleser", "20 Kerzen richtig vorhergesagt", s => s.kerzeRichtig >= 20],
+  ["krypto25", "btc", "Krypto-Kenner", "25 Krypto-Werte richtig erkannt", s => s.kryptoRichtig >= 25],
+  ["stufe5", "medaille", "Stufe 5", "Stufe 5 erreicht", s => stufeVon(s.xp) >= 5],
+  ["stufe10", "schild", "Stufe 10", "Stufe 10 erreicht", s => stufeVon(s.xp) >= 10],
+  ["freund", "freund", "Erster Freund", "Einen Freund hinzugefügt", s => s.freunde >= 1],
+  ["profil", "ausweis", "Im Spiel", "Profil für die Rangliste angelegt", s => s.profil >= 1]
 ];
-function toast(text) {
-  const t = document.createElement("div"); t.className = "toast"; t.textContent = text;
+function toast(text, icon) {
+  const t = document.createElement("div"); t.className = "toast"; t.innerHTML = (icon ? ik(icon, "gruen") + " " : "") + esc(text);
   $("toasts").appendChild(t); setTimeout(() => t.remove(), 4500);
 }
 function leiste() {
   const s = streakAktuell();
   const p = lesen("cr_profil", null);
-  $("leiste").innerHTML = `<span class="name">${p ? flagge(p.land) + " " + esc(p.name) : "Gast"}</span><span>Stufe <b>${stufeVon(ST.xp)}</b> · ${ST.xp.toLocaleString("de-DE")} XP${weltrangText()}</span>${s ? `<span>🔥 ${s} ${s === 1 ? "Tag" : "Tage"}</span>` : ""}`;
+  $("leiste").innerHTML = `<span class="logo"><img src="icon-192.png" alt="" width="24" height="24">Chart Guesser Quiz</span><span class="name">${p ? flagge(p.land) + " " + esc(p.name) : "Gast"}</span><span>Stufe <b>${stufeVon(ST.xp)}</b> · ${ST.xp.toLocaleString("de-DE")} XP${weltrangText()}</span>${s ? `<span>${ik("flamme", "rot")} ${s} ${s === 1 ? "Tag" : "Tage"}</span>` : ""}`;
 }
 const Z = {
   saeen(seed, nr) { rngQuelle = seed === null ? Math.random : mulberry32(hash32(seed + "|" + nr)); },
@@ -181,7 +181,7 @@ const Z = {
     ST.profil = RG && RG.profil ? 1 : ST.profil;
     ST.freunde = RG && RG.profil ? (RG.profil.freunde || []).length || ST.freunde : ST.freunde;
     ABZEICHEN.forEach(([id, sym, name, , bed]) => {
-      if (!ST.abz[id] && bed(ST)) { ST.abz[id] = tagText(tagHeute()); toast(`${sym} Neues Abzeichen: ${name}`); }
+      if (!ST.abz[id] && bed(ST)) { ST.abz[id] = tagText(tagHeute()); toast(`Neues Abzeichen: ${name}`, sym); }
     });
     sichern(); leiste();
   }
@@ -194,6 +194,7 @@ const ANSICHTEN = { frei: "menu", rang: "rang", abz: "abz", spiel: "spiel", ende
 function zeigen(name) {
   Object.entries(ANSICHTEN).forEach(([a, id]) => $(id).classList.toggle("versteckt", a !== name));
   const imSpiel = name === "spiel";
+  document.body.classList.toggle("imspiel", imSpiel);
   $("leiste").classList.toggle("versteckt", imSpiel);
   if (name === "frei") dailyZeigen();
   if (name === "rang") rangZeigen();
@@ -227,7 +228,7 @@ function abzeichenZeigen() {
     + `<div class="balken"><div style="width:${Math.min(100, Math.round((ST.xp - von) / (bis - von) * 100))}%"></div></div>`;
   $("abzListe").innerHTML = ABZEICHEN.map(([id, sym, name, text]) => {
     const da = ST.abz[id];
-    return `<div class="abz ${da ? "da" : ""}"><div class="sym">${da ? sym : "🔒"}</div><b>${esc(name)}</b><div class="leise">${esc(text)}</div>${da ? `<div class="leise">seit ${esc(da)}</div>` : ""}</div>`;
+    return `<div class="abz ${da ? "da" : ""}"><div class="sym">${da ? ik(sym) : ik("schloss", "zu")}</div><b>${esc(name)}</b><div class="leise">${esc(text)}</div>${da ? `<div class="leise">seit ${esc(da)}</div>` : ""}</div>`;
   }).join("");
 }
 
@@ -247,7 +248,8 @@ const gespielt = () => lesen("cr_challenges", {});
 const chHeute = () => gespielt()[chSchluessel(tagHeute(), CH_KAT, CH_ART)];
 function dailyZeigen() {
   const e = chHeute(), b = $("mDaily");
-  b.innerHTML = `<span class="ico">📅</span><span class="txt"><b>Daily Challenge</b><small>${e ? `Heute gespielt: ${e.punkte} Punkte, ${e.richtig} von ${CH_RUNDEN} richtig. Morgen gibt es neue Charts.` : `${CH_RUNDEN} Charts, für alle gleich. Krypto, Nasdaq 100, DAX, Euro Stoxx, Rohstoffe`}</small></span><span class="zahl">${e ? "✅" : "▶"}</span>`;
+  b.innerHTML = `<span class="ico">${ik("kalender")}</span><span class="txt"><b>DAILY CHALLENGE</b></span><span class="zahl">${e ? ik("check") : ik("play")}</span>`;
+  b.title = e ? `Heute gespielt: ${e.punkte} Punkte, ${e.richtig} von ${CH_RUNDEN} richtig. Morgen gibt es neue Charts.` : "";
   b.disabled = !!e;
 }
 function challengeWerte(t) {
@@ -306,8 +308,8 @@ Z.challengeEnde = async () => {
   ansicht("ende");
   $("nochmal").classList.add("versteckt");
   $("endText").textContent = `Daily Challenge: ${punkte} Punkte, ${r} von ${CH_RUNDEN} richtig`;
-  $("endTabelle").innerHTML = log.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td>${l.richtig ? "✅ +" + l.gewinn : "❌"}</td></tr>`).join("")
-    + `<tr><td colspan="3" class="leise">+${bonus} XP, 🔥 ${ST.streak} ${ST.streak === 1 ? "Tag" : "Tage"} Streak. <span id="sendStatus">Sende Wertung …</span></td></tr>`;
+  $("endTabelle").innerHTML = log.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td>${l.richtig ? ik("check", "gruen") + " +" + l.gewinn : ik("kreuz", "rot")}</td></tr>`).join("")
+    + `<tr><td colspan="3" class="leise">+${bonus} XP, ${ik("flamme", "rot")} ${ST.streak} ${ST.streak === 1 ? "Tag" : "Tage"} Streak. <span id="sendStatus">Sende Wertung …</span></td></tr>`;
   const rest = lesen("cr_ausstehend", []); rest.push({ tag: c.tag, kat: c.slug, art: c.art, punkte, richtig: r }); speichern("cr_ausstehend", rest);
   const ok = await ausstehendSenden();
   const el = $("sendStatus"); if (el) el.textContent = ok ? "Wertung gesendet, du bist in der Rangliste." : (lesen("cr_profil", null) ? OFFLINE_TEXT : "Für die Rangliste: dort ein Profil anlegen, die Wertung wird dann nachgereicht.");
@@ -347,7 +349,7 @@ function weltrangText() {
   const alt = Object.keys(v).map(Number).filter(k => k >= t - 7 && k < t).sort((a, b) => a - b)[0];
   let trend = "";
   if (alt !== undefined) { const d = v[alt] - jetzt; trend = d > 0 ? ` <span class="auf">▲ ${d}</span>` : d < 0 ? ` <span class="ab">▼ ${-d}</span>` : ' <span class="leise">±0</span>'; trend += ' <span class="leise">(7 Tage)</span>'; }
-  return ` · 🌍 Weltrang <b>#${jetzt}</b>${trend}`;
+  return ` · ${ik("globus")} Weltrang <b>#${jetzt}</b>${trend}`;
 }
 
 // ---------- Rangliste ----------
@@ -429,7 +431,7 @@ async function freundNeu(code) {
   let r;
   try { r = await rangLaden().then(R => R.freundHinzu(code)); } catch { r = { fehler: OFFLINE_TEXT }; }
   const m = $("fMeldung"); if (m) m.textContent = r.fehler || `${r.ok} ist jetzt dein Freund.`;
-  if (r.ok) { toast("🤝 " + r.ok + " hinzugefügt"); await verbinden().catch(() => {}); Z.pruefen(); if ($("fCode")) $("fCode").value = ""; freundeListe(); if (rg.scope === "freunde") rgLaden(); }
+  if (r.ok) { toast(r.ok + " hinzugefügt", "freund"); await verbinden().catch(() => {}); Z.pruefen(); if ($("fCode")) $("fCode").value = ""; freundeListe(); if (rg.scope === "freunde") rgLaden(); }
 }
 
 // ---------- Start ----------

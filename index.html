@@ -35,8 +35,9 @@
   .vorschlaege div:hover, .vorschlaege div.aktiv { background:#2a3542; }
   .ergebnis { margin-top:14px; font-size:18px; }
   .ergebnis b.richtig { color:var(--gruen); } .ergebnis b.falsch { color:var(--rot); }
-  .hilfen { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-  .hilfen button { padding:6px 12px; font-size:13px; border-radius:8px; border:1px solid var(--rand); background:transparent; color:var(--leise); cursor:pointer; }
+  .hilfen { display:flex; gap:6px; flex-wrap:nowrap; align-items:center; margin-top:10px; }
+  .hilfen .leise { font-size:13px; flex:none; }
+  .hilfen button { padding:6px 8px; font-size:12px; white-space:nowrap; min-width:0; border-radius:8px; border:1px solid var(--rand); background:transparent; color:var(--leise); cursor:pointer; }
   .hilfen button:disabled { opacity:.4; cursor:default; }
   table { width:100%; border-collapse:collapse; font-size:15px; }
   td { padding:6px 4px; border-bottom:1px solid var(--rand); }
@@ -59,7 +60,7 @@
   .abzraster { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px; }
   .abz { border:1px solid var(--rand); border-radius:10px; padding:10px; opacity:.45; text-align:center; }
   .abz.da { opacity:1; border-color:var(--akzent); }
-  .abz .sym { font-size:30px; }
+  .abz .sym { font-size:30px; line-height:1; color:var(--gruen); } .abz .sym .ik { width:30px; height:30px; margin:0; } .abz .sym .ik.zu { color:var(--leise); }
   tr.ich td { background:rgba(74,163,255,.15); }
   .freund { padding:4px 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
@@ -74,16 +75,24 @@
   .profilleiste { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; background:var(--karte); border:1px solid var(--rand); border-radius:12px; cursor:pointer; font-size:15px; }
   .profilleiste .name { font-weight:700; font-size:17px; }
   .profilleiste .auf { color:var(--gruen); } .profilleiste .ab { color:var(--rot); }
-  .menuh1 { font-size:22px; margin:16px 0 6px; }
+  .ik { width:1.15em; height:1.15em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.2em; flex:none; }
+  .ik.gruen { color:var(--gruen); } .ik.rot { color:var(--rot); }
+  .profilleiste .logo { display:inline-flex; align-items:center; gap:7px; font-weight:700; font-size:15px; color:var(--text); white-space:nowrap; }
+  .profilleiste .logo img { width:24px; height:24px; border-radius:6px; display:block; }
+  body.imspiel main { padding-top:0; }
+  .chip .ik, button .ik, a .ik { margin-right:2px; }
+  .endknoepfe button .ik { width:26px; height:26px; margin:0; vertical-align:middle; }
   .zeile { display:flex; align-items:center; gap:14px; width:100%; padding:12px 14px; margin-top:8px; border:1px solid var(--rand); border-radius:12px; background:var(--karte); color:var(--text); font-size:17px; cursor:pointer; text-align:left; touch-action:manipulation; }
   .zeile:hover:not(:disabled) { border-color:var(--akzent); }
   .zeile:disabled { opacity:.6; cursor:default; }
   .zeile .ico { width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; font-size:28px; }
   .zeile .ico svg { width:40px; height:28px; border-radius:4px; }
-  .zeile .ico svg.rund { width:36px; height:36px; border-radius:50%; }
+  .zeile .ico svg.ik { width:30px; height:30px; border-radius:0; margin:0; color:var(--text); }
+  .zeile.daily .ico svg.ik, .zeile .zahl svg.ik { color:var(--gruen); }
+  .zeile .zahl svg.ik { width:22px; height:22px; margin:0; }
   .zeile .txt { flex:1; } .zeile .txt small { display:block; color:var(--leise); font-size:13px; margin-top:2px; }
   .zeile .zahl { color:var(--leise); font-size:14px; }
-  .zeile.daily { border-color:#d4a017; background:linear-gradient(90deg,rgba(212,160,23,.18),var(--karte)); }
+  .zeile.daily { border-color:var(--gruen); background:linear-gradient(90deg,rgba(46,204,113,.18),var(--karte)); font-weight:700; letter-spacing:.04em; }
   details.klapp { margin-top:10px; }
   details.klapp > summary { cursor:pointer; padding:10px 14px; color:var(--leise); font-weight:600; list-style:none; border:1px dashed var(--rand); border-radius:12px; }
   details.klapp > summary::-webkit-details-marker { display:none; }
@@ -93,7 +102,9 @@
   .endknoepfe button { flex:1; min-width:0; padding-left:8px; padding-right:8px; font-size:16px; white-space:nowrap; }
   button.zweit { background:#222b35; border:1px solid var(--rand); }
   .artwahl { display:flex; gap:4px; }
-  .artwahl .chip { padding:5px 10px; font-size:13px; }
+  .artwahl .chip { padding:5px 10px; font-size:13px; display:inline-flex; align-items:center; gap:5px; }
+  .endknoepfe button { display:flex; align-items:center; justify-content:center; }
+  button.gross .ik { margin-left:4px; }
 </style>
 </head>
 <body>
@@ -101,11 +112,10 @@
   <div class="profilleiste" id="leiste"></div>
 
   <section id="menu">
-    <h1 class="menuh1">📈 Chart Guesser Quiz</h1>
     <button class="zeile daily" id="mDaily"></button>
     <div id="mKats"><div class="leise" style="margin-top:12px">Lade Kursdaten …</div></div>
-    <details class="klapp"><summary>➕ Weitere Kategorien</summary><div id="mWeitere"></div></details>
-    <details class="klapp einst"><summary>⚙️ Einstellungen</summary>
+    <details class="klapp"><summary><span data-ik="plus"></span> Weitere Kategorien</summary><div id="mWeitere"></div></details>
+    <details class="klapp einst"><summary><span data-ik="regler"></span> Einstellungen</summary>
     <div class="karte">
       <h3>Spielart</h3>
       <div class="reihe" data-gruppe="spielart">
@@ -141,29 +151,30 @@
     </div>
     <div class="leise" style="margin-top:8px">Linie oder Kerzen stellst du direkt im Spiel um.</div>
     </details>
-    <div class="reihe" style="margin-top:16px">
-      <button class="chip" id="mRang">🏆 Rangliste</button>
-      <button class="chip" id="mAbz">🎖️ Abzeichen und Rekorde</button>
-      <a class="chip" id="mWunsch" href="mailto:kontakt@korrektur.de?subject=Chart%20Guesser%20Quiz%3A%20Feature-Wunsch">💡 Feature-Wunsch</a>
-      <a class="chip versteckt" id="mSpenden" target="_blank" rel="noopener">❤️ Spenden</a>
-    </div>
     <div class="leise" id="anzahl" style="margin-top:10px"></div>
+    <div class="reihe" style="margin-top:16px">
+      <button class="chip" id="mRang"><span data-ik="pokal"></span> Rangliste</button>
+      <button class="chip" id="mAbz"><span data-ik="medaille"></span> Abzeichen und Rekorde</button>
+      <a class="chip versteckt" id="mSpenden" target="_blank" rel="noopener"><span data-ik="herz"></span> Spenden</a>
+      <a class="chip" id="mWunsch" href="mailto:kontakt@korrektur.de?subject=Chart%20Guesser%20Quiz%3A%20Feedback"><span data-ik="gluehbirne"></span> Feedback</a>
+    </div>
   </section>
 
   <section id="spiel" class="versteckt">
-    <div class="karte">
+    <div>
       <div class="kopf">
         <div><span class="leise">Runde</span> <b id="runde"></b></div>
         <div class="punkte" id="punkte">0 Punkte</div>
         <div class="leise" id="serie"></div>
-        <div class="artwahl" id="artwahl"><button class="chip" data-art="linie">📈 Linie</button><button class="chip" data-art="kerzen">🕯️ Kerzen</button></div>
+        <div class="artwahl" id="artwahl"><button class="chip" data-art="linie"><span data-ik="linie"></span> Linie</button><button class="chip" data-art="kerzen"><span data-ik="doji"></span> Kerzen</button></div>
       </div>
       <div class="kerzenkopf versteckt" id="kerzenkopf"></div>
       <canvas id="chart"></canvas>
       <div class="hilfen" id="hilfen">
-        <button id="hilfeJahre">Tipp: Jahre zeigen (-1)</button>
-        <button id="hilfeKategorie">Tipp: Kategorie zeigen (-1)</button>
-        <button id="hilfePreis">Tipp: Kurse zeigen (-2)</button>
+        <span class="leise">Tipps:</span>
+        <button id="hilfeJahre">Jahre (-1)</button>
+        <button id="hilfeKategorie">Kategorie (-1)</button>
+        <button id="hilfePreis">Kurszahlen (-2)</button>
       </div>
       <div id="antwortVier" class="wahl"></div>
       <div id="kerzenwahl" class="kerzenwahl versteckt"></div>
@@ -172,7 +183,7 @@
         <div class="vorschlaege" id="vorschlaege"></div>
       </div>
       <div class="ergebnis" id="ergebnis"></div>
-      <div style="margin-top:14px;display:flex;justify-content:space-between"><button class="gross versteckt" id="weiter">Weiter ➜</button><button class="chip" id="beenden">Spiel beenden</button></div>
+      <div style="margin-top:14px;display:flex;justify-content:space-between"><button class="gross versteckt" id="weiter">Weiter <span data-ik="weiter"></span></button><button class="chip" id="beenden">Spiel beenden</button></div>
     </div>
   </section>
 
@@ -180,12 +191,12 @@
     <div class="karte">
       <h2 id="endText"></h2>
       <table id="endTabelle"></table>
-      <div class="endknoepfe"><button class="gross" id="nochmal">🔁 Nochmal</button><button class="gross zweit" id="endMenu">🏠 Hauptmenü</button><button class="gross zweit" id="endRang">🏆 Rangliste</button></div>
+      <div class="endknoepfe"><button class="gross" id="nochmal" title="Nochmal" aria-label="Nochmal"><span data-ik="nochmal"></span></button><button class="gross zweit" id="endMenu" title="Hauptmenü" aria-label="Hauptmenü"><span data-ik="haus"></span></button><button class="gross zweit" id="endRang" title="Rangliste" aria-label="Rangliste"><span data-ik="pokal"></span></button></div>
     </div>
   </section>
 
   <section id="rang" class="versteckt">
-    <div style="margin-top:12px"><button class="chip zumMenu">← Hauptmenü</button></div>
+    <div style="margin-top:12px"><button class="chip zumMenu"><span data-ik="zurueck"></span> Hauptmenü</button></div>
     <div class="karte">
       <h3>Rangliste</h3>
       <div id="rgIch" style="margin-bottom:10px"></div>
@@ -197,7 +208,7 @@
   </section>
 
   <section id="abz" class="versteckt">
-    <div style="margin-top:12px"><button class="chip zumMenu">← Hauptmenü</button></div>
+    <div style="margin-top:12px"><button class="chip zumMenu"><span data-ik="zurueck"></span> Hauptmenü</button></div>
     <div class="karte">
       <h3>Stufe und Abzeichen</h3>
       <div id="abzKopf"></div>
@@ -226,6 +237,55 @@
 <div id="toasts"></div>
 <script>
 const $ = id => document.getElementById(id);
+
+// Einfarbige Linien-Icons (Inline-SVG, Farbe per currentColor); Laenderflaggen bleiben farbig
+const IKPFAD = {
+  oel: '<path d="M12 3C12 3 5 11 5 15a7 7 0 0 0 14 0c0-4-7-12-7-12z"/>',
+  waehrung: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  globus: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/>',
+  laptop: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 20h20"/>',
+  wuerfel: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01"/>',
+  balken: '<path d="M5 20V10M12 20V4M19 20V14"/>',
+  btc: '<circle cx="12" cy="12" r="9.5"/><path d="M10 7v10M10 7h3.5a2.25 2.25 0 0 1 0 4.5H10M10 11.5h4a2.5 2.5 0 0 1 0 5h-4M12 5.5V7M12 17v1.5"/>',
+  gold: '<path d="M8 8h8l5 9H3z"/><path d="M8 8l-1.5 9M16 8l1.5 9"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  regler: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',
+  pokal: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M10 17h4"/>',
+  medaille: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5L7 21l5-3 5 3-2-7.5"/>',
+  herz: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  gluehbirne: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  nochmal: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/>',
+  haus: '<path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/>',
+  weiter: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  zurueck: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  kalender: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  kalenderhaken: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  linie: '<path d="M3 17l5-6 4 3 8-9"/>',
+  doji: '<path d="M12 3v18M8 12h8"/>',
+  kerze: '<path d="M12 3v4M12 17v4"/><rect x="9" y="7" width="6" height="10"/>',
+  flamme: '<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/>',
+  blitz: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  kreuz: '<path d="M6 6l12 12M18 6L6 18"/>',
+  schloss: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',
+  hoch: '<path d="M6 11l6-6 6 6M6 19l6-6 6 6"/>',
+  berg: '<path d="M3 20l6-10 4 6 3-4 5 8z"/>',
+  kompass: '<circle cx="12" cy="12" r="9"/><path d="M15 9l-2 5-5 2 2-5z"/>',
+  raute: '<path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/>',
+  ziel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  krone: '<path d="M3 18h18l-1.5-10-5 4-2.5-6-2.5 6-5-4z"/>',
+  stern: '<path d="M12 3l2.7 5.6 6.3.9-4.6 4.4 1.1 6.1L12 17l-5.5 3 1.1-6.1L3 9.5l6.3-.9z"/>',
+  sonne: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  kreise: '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+  diamant: '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20"/>',
+  steigend: '<path d="M4 17l6-6 4 4 7-8M15 7h6v6"/>',
+  schild: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  freund: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/>',
+  ausweis: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 2-3 3-3s2.5 1 3 3M14 10h4M14 14h4"/>'
+};
+const ik = (name, klasse) => `<svg class="ik${klasse ? " " + klasse : ""}" viewBox="0 0 24 24" aria-hidden="true">${IKPFAD[name] || IKPFAD.balken}</svg>`;
+document.querySelectorAll("[data-ik]").forEach(e => { e.outerHTML = ik(e.dataset.ik); });
 
 // Daten laden: erst data/index.js (Namen und Kategorien), die Kurse je Kategorie erst beim Start des Spiels.
 // Kein fetch, nur <script>-Tags: das geht auch unter file:// in der Android-WebView.
@@ -267,15 +327,15 @@ const FLAGGE = {
   de: '<svg viewBox="0 0 5 3"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#D00"/><rect y="2" width="5" height="1" fill="#FFCE00"/></svg>',
   us: '<svg viewBox="0 0 19 10"><rect width="19" height="10" fill="#B22234"/>' + [1, 3, 5, 7, 9, 11].map(i => `<rect y="${i * 10 / 13}" width="19" height="${10 / 13}" fill="#fff"/>`).join("") + '<rect width="7.6" height="5.38" fill="#3C3B6E"/>' + Array.from({ length: 12 }, (_, i) => `<circle cx="${0.8 + (i % 4) * 2}" cy="${0.9 + (i / 4 | 0) * 1.8}" r="0.35" fill="#fff"/>`).join("") + '</svg>',
   eu: '<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#039"/>' + Array.from({ length: 12 }, (_, i) => `<circle cx="${(15 + 6 * Math.sin(i * Math.PI / 6)).toFixed(2)}" cy="${(10 - 6 * Math.cos(i * Math.PI / 6)).toFixed(2)}" r="0.9" fill="#FC0"/>`).join("") + '</svg>',
-  btc: '<svg class="rund" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#F7931A"/><text x="16" y="23" font-size="21" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial">₿</text></svg>',
-  gold: '<svg viewBox="0 0 40 28"><polygon points="8,8 32,8 38,24 2,24" fill="#E8B923" stroke="#A67C00" stroke-width="1.5"/><polygon points="8,8 32,8 29,13 11,13" fill="#F7D774"/></svg>'
+  btc: ik("btc"),
+  gold: ik("gold")
 };
-const ICON = { "Nasdaq 100": FLAGGE.us, "S&P 500": FLAGGE.us, "Dow Jones 30": FLAGGE.us, "DAX 40": FLAGGE.de, "MDAX": FLAGGE.de, "Euro Stoxx 50": FLAGGE.eu, "Krypto": FLAGGE.btc, "Edelmetalle": FLAGGE.gold, "Rohstoffe": "🛢️", "Währungspaare": "💱", "Indizes": "🌐", "Tech-Aktien": "💻", "alle": "🎲" };
+const ICON = { "Nasdaq 100": FLAGGE.us, "S&P 500": FLAGGE.us, "Dow Jones 30": FLAGGE.us, "DAX 40": FLAGGE.de, "MDAX": FLAGGE.de, "Euro Stoxx 50": FLAGGE.eu, "Krypto": FLAGGE.btc, "Edelmetalle": FLAGGE.gold, "Rohstoffe": ik("oel"), "Währungspaare": ik("waehrung"), "Indizes": ik("globus"), "Tech-Aktien": ik("laptop"), "alle": ik("wuerfel") };
 
 function katZeile(name, titel, anzahl, klick) {
   const b = document.createElement("button");
   b.className = "zeile";
-  b.innerHTML = `<span class="ico">${ICON[name] || "📊"}</span><span class="txt">${titel}</span><span class="zahl">${anzahl}</span>`;
+  b.innerHTML = `<span class="ico">${ICON[name] || ik("balken")}</span><span class="txt">${titel}</span><span class="zahl">${anzahl}</span>`;
   b.onclick = klick;
   return b;
 }
@@ -480,7 +540,7 @@ function aufloesen(richtig, knopf) {
   a.jahre = a.kat = a.preis = true; zeichnen();
   ["hilfeJahre", "hilfeKategorie", "hilfePreis"].forEach(id => $(id).disabled = true);
   $("punkte").textContent = `${S.punkte} Punkte`;
-  $("serie").textContent = S.serie > 1 ? `🔥 ${S.serie} in Folge` : "";
+  $("serie").innerHTML = S.serie > 1 ? `${ik("flamme", "rot")} ${S.serie} in Folge` : "";
   $("weiter").classList.remove("versteckt"); $("weiter").focus();
 }
 $("weiter").onclick = naechste;
@@ -494,14 +554,15 @@ function ende() {
   if (S.challenge) return Z.challengeEnde();
   ansicht("ende"); $("nochmal").classList.remove("versteckt");
   const r = S.log.filter(l => l.richtig).length;
-  $("endText").textContent = `${S.punkte} Punkte, ${r} von ${S.log.length} richtig`;
+  let endText = `${S.punkte} Punkte, ${r} von ${S.log.length} richtig`;
   const schluessel = rekordSchluessel(), alt = rekorde()[schluessel];
   if (S.log.length && (!alt || S.punkte > alt.punkte)) {
     const alle = rekorde(); alle[schluessel] = { punkte: S.punkte, richtig: r, von: S.log.length, datum: new Date().toLocaleDateString("de-DE") };
     localStorage.setItem(rekordName(), JSON.stringify(alle));
-    $("endText").textContent += alt ? ` 🏆 Neuer Rekord! (vorher ${alt.punkte})` : " 🏆 Erster Rekord für diese Einstellung!";
-  } else if (alt) $("endText").textContent += ` (Rekord: ${alt.punkte})`;
-  $("endTabelle").innerHTML = S.log.map((l, i) => `<tr><td>${i + 1}</td><td>${l.name}</td><td>${l.richtig ? "✅ +" + l.gewinn : "❌"}</td></tr>`).join("");
+    endText += alt ? ` ${ik("pokal", "gruen")} Neuer Rekord! (vorher ${alt.punkte})` : ` ${ik("pokal", "gruen")} Erster Rekord für diese Einstellung!`;
+  } else if (alt) endText += ` (Rekord: ${alt.punkte})`;
+  $("endText").innerHTML = endText;
+  $("endTabelle").innerHTML = S.log.map((l, i) => `<tr><td>${i + 1}</td><td>${l.name}</td><td>${l.richtig ? ik("check", "gruen") + " +" + l.gewinn : ik("kreuz", "rot")}</td></tr>`).join("");
 }
 document.addEventListener("keydown", ev => {
   if (!S || $("spiel").classList.contains("versteckt")) return;
@@ -652,7 +713,7 @@ function aufloesenKerze(richtig, knopf) {
     + `Die echte Wochenkerze (${datum(e[0])}) war ${e[4] >= e[1] ? "grün" : "rot"}: ${w >= 0 ? "+" : ""}${w.toFixed(1).replace(".", ",")} %.<br>`
     + `<span class="leise">Im Chart folgen die nächsten Wochen.</span>`;
   $("punkte").textContent = `${S.punkte} Punkte`;
-  $("serie").textContent = S.serie > 1 ? `🔥 ${S.serie} in Folge` : "";
+  $("serie").innerHTML = S.serie > 1 ? `${ik("flamme", "rot")} ${S.serie} in Folge` : "";
   zeichneKerze();
   $("weiter").classList.remove("versteckt"); $("weiter").focus();
 }
