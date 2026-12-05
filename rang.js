@@ -17,7 +17,9 @@ const KONFIG = {
 //   w     = n / (n + 40)               Vertrauen: wenige Antworten lassen Quote und Tempo kaum zaehlen (1 von 1 landet nie vorn)
 //   quote = (k + 10 * 0.25) / (n + 10) geglaettet Richtung Zufall (25 % bei vier Antworten); sinkt die Quote, sinkt der Score
 //   tempo = clamp((20 - avgSek) / 17, 0, 1)   3 s oder schneller = 1, 20 s oder langsamer = 0
-//   score = punkte + round(w * (1200 * quote + 600 * tempo)) + 15 * besteSerie
+//   koennen = max(0, (quote - 0.25) / 0.75)   Anteil ueber Zufall: blindes Raten (25 %) ergibt 0
+//   score = punkte + round(w * koennen * (1600 + 800 * tempo)) + 15 * besteSerie
+// Tempo zaehlt nur mal Koennen: schnelles Blindklicken (5 von 15 in 0,7 s) brachte vorher +260, jetzt rund +40.
 // Bestandsprofile ohne n/k/Zeit: w = 0, also punkte + 15 * besteSerie.
 function gesamtScore(stat) {
   const punkte = +stat.punkte || 0, n = +stat.n || 0, k = +stat.k || 0, serie = +stat.besteSerie || 0;
@@ -25,7 +27,8 @@ function gesamtScore(stat) {
   const quote = (k + 10 * 0.25) / (n + 10);
   const avgSek = n ? (+stat.summeSekunden || 0) / n : 20;
   const tempo = Math.min(1, Math.max(0, (20 - avgSek) / 17));
-  return punkte + Math.round(w * (1200 * quote + 600 * tempo)) + 15 * serie;
+  const koennen = Math.max(0, (quote - 0.25) / 0.75);
+  return punkte + Math.round(w * koennen * (1600 + 800 * tempo)) + 15 * serie;
 }
 // Zeile aus Firestore mit Score und Anzeigewerten (Quote %, Sekunden, Serie) anreichern
 function wertung(z, mitScore) {
